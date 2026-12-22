@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choreo</title>
+<style>
+:root{--bg:#0e0f11;--panel:#16171a;--raise:#1f2125;--ink:#eceae6;--muted:#8a8d94;--faint:#5d6068;--line:#2a2c31;--accent:#ff5d73;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums}
+.mono,#count,.stat b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+header h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+.meta{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+header nav{display:flex;gap:6px;flex:none;margin-left:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:0}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:600;display:flex;justify-content:space-between}
+.card h2 span{text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
+#player{display:flex;flex-direction:column}
+.now{display:flex;align-items:center;gap:16px;flex:none;padding:0 4px 8px;border-bottom:1px solid var(--line)}
+.what{flex:1;min-width:0}
+#count{font-size:38px;font-weight:700;line-height:1;width:5ch;flex:none}
+#section{font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fname{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat{flex:none;width:78px;text-align:right}
+.stat b{display:block;font-size:18px;font-weight:600;line-height:1.15}
+.stat small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stagewrap{flex:1;min-height:0;position:relative;margin:6px 0}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#warn{position:absolute;top:4px;right:4px;max-width:60%;padding:6px 10px;border-radius:6px;background:#3a1c22;color:var(--accent);font-size:12px}
+#warn:empty{display:none}
+.controls{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap}
+#timeline{position:relative;height:30px;flex:none;margin-bottom:8px;border-radius:6px;background:var(--raise);cursor:pointer;overflow:hidden;touch-action:none;user-select:none}
+.seg{position:absolute;top:0;bottom:0;padding:0 6px;border-right:2px solid var(--panel);font-size:11px;line-height:30px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.done{background:#24262b}
+.seg.cur{background:#4a2730;color:var(--ink);font-weight:600}
+.tick{position:absolute;bottom:0;width:1px;height:5px;background:var(--faint);pointer-events:none}
+#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none}
+#timeline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+button,select{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover,select:hover{border-color:var(--faint)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{width:72px;font-weight:600}
+.info{flex:none;height:calc(3 * 1.45em + 16px);margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--raise);line-height:1.45;overflow:hidden}
+#notes{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.9em}
+#cue{font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cue.hint{font-weight:400;color:var(--faint)}
+aside{display:flex;flex-direction:column;gap:12px;min-height:0}
+#fcard{flex:1;display:flex;flex-direction:column}
+ul{list-style:none;margin:0;padding:0}
+#flist{flex:1;min-height:0;position:relative;overflow-y:auto;scrollbar-width:none;--fade:linear-gradient(#000,#000)}
+#flist.up{--fade:linear-gradient(transparent,#000 14%)}
+#flist.down{--fade:linear-gradient(#000 86%,transparent)}
+#flist.up.down{--fade:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+#flist{-webkit-mask-image:var(--fade);mask-image:var(--fade)}
+#flist::-webkit-scrollbar{display:none}
+#flist li{display:grid;grid-template-columns:2.4ch 4.6ch minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer;height:30px}
+#flist li > :nth-child(3){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flist li.past{color:var(--muted)}
+#flist li:hover{background:var(--raise)}
+#flist li.cur{background:var(--accent);color:#fff;font-weight:600}
+#flist li.cur .mono{opacity:1}
+#flist li.next{box-shadow:inset 3px 0 0 var(--accent)}
+#flist li.sec{display:block;height:auto;padding:10px 8px 3px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#flist li.sec:first-child{padding-top:2px}
+#flist li.sec:hover{background:none}
+#flist li.sec.cur{background:none;color:var(--accent)}
+#dlist{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+#dlist li{display:flex;gap:7px;padding:4px 6px;border-radius:6px;cursor:pointer;align-items:center;min-width:0}
+#dlist li > :last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#dlist li:hover{background:var(--raise)}
+#dlist li.cur{background:var(--ink);color:var(--bg)}
+.mono{font-size:12px;opacity:.7}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.keys{color:var(--faint);font-size:11px;line-height:1.5;padding:0 4px;flex:none}
+#sheet{display:none;flex:1;min-height:0;overflow-y:auto;padding:12px 16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+body.sheet main{display:none}
+body.sheet #sheet{display:grid}
+.fcard h3{margin:8px 0 2px;font-size:15px}
+.fcard p{margin:4px 0;font-size:13px;white-space:pre-wrap}
+.fcard svg{width:100%;height:auto;display:block;border-radius:6px}
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 36vh}
+  aside{flex-direction:row}
+  aside > .card{flex:1;display:flex;flex-direction:column;min-width:0}
+  #dlist{grid-template-columns:1fr;overflow-y:auto}
+  .keys,.meta{display:none}
+}
+@media (max-width:600px){
+  header{padding:6px 10px;gap:8px}
+  header h1{font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #print{display:none}
+  main{padding:8px;gap:8px}
+  .now{gap:10px}
+  .stat{width:62px}
+  .stat b{font-size:14px}
+  #flist li{grid-template-columns:4.6ch minmax(0,1fr)}
+  #flist li > :first-child,#flist li > :last-child{display:none}
+  #count{font-size:28px}
+  .stat.form{display:none}
+}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--raise:#f3f1ec;--ink:#1d1b18;--muted:#6f6a62;--faint:#9a948b;--line:#ccc;color-scheme:light}
+  html,body{height:auto;overflow:visible;display:block}
+  header nav,main{display:none}
+  #sheet{display:grid !important;overflow:visible;grid-template-columns:repeat(2,1fr)}
+  .fcard{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span class="meta" id="meta"></span>
+  <nav>
+    <select id="version" title="Switch version (V)" hidden></select>
+    <button id="viewStage" class="on">Stage</button>
+    <button id="viewSheet">Sheet</button>
+    <button id="print">Print</button>
+  </nav>
+</header>
+<main>
+  <section class="card" id="player">
+    <div class="now">
+      <span id="count" title="Eight and count within this section">1.1</span>
+      <div class="what">
+        <div id="section"></div>
+        <div id="fname"></div>
+      </div>
+      <div class="stat form" title="Formation number"><small>Formation</small><b id="fstate"></b></div>
+      <div class="stat" title="Tempo of this part"><small>Tempo</small><b id="tempo"></b></div>
+      <div class="stat" id="clockStat" title="Time in the music"><small>Music</small><b id="clock"></b></div>
+    </div>
+    <div class="stagewrap">
+      <svg id="stage"></svg>
+      <div id="warn"></div>
+    </div>
+    <div id="timeline" tabindex="0" title="Click or drag to move through the piece"><div id="segs"></div><div id="ticks"></div><div id="head"></div></div>
+    <div class="controls">
+      <button id="prev" title="Previous formation (←)">◀︎</button>
+      <button id="play" title="Play / pause (space)">Play</button>
+      <button id="next" title="Next formation (→)">▶︎</button>
+      <span class="spacer"></span>
+      <select id="rate" title="Speed">
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="0.9">90%</option>
+        <option value="1" selected>100%</option>
+      </select>
+      <button id="music" title="Play with music">Music</button>
+      <button id="metro" title="Count click (M)">Click</button>
+      <button id="ghost" class="on" title="Show where everyone goes next (G)">Next spots</button>
+    </div>
+    <div class="info">
+      <div id="notes"></div>
+      <div id="cue"></div>
+    </div>
+  </section>
+  <aside>
+    <div class="card" id="fcard"><h2>Formations <span id="fcount"></span></h2><ul id="flist"></ul></div>
+    <div class="card"><h2>Dancers</h2><ul id="dlist"></ul></div>
+    <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · M click · S sheet · V version</div>
+  </aside>
+</main>
+<section id="sheet"></section>
+<script type="application/json" id="data">{"piece": "el-mulato", "versions": [["Bergen Mambo Weekend (5 couples)", "el-mulato"], ["4 couples", "el-mulato-4"]], "title": "El Mulato · Bergen Mambo Weekend (5 couples)", "bpm": 152.0, "offset": 0, "sync": [[0, 0.093], [8, 5.468], [16, 10.855], [24, 16.196], [32, 21.525], [40, 26.889], [48, 32.206], [56, 37.976], [64, 43.479], [72, 48.878], [80, 54.311], [88, 59.815], [96, 65.329], [104, 70.879], [112, 76.127], [115, 78.112], [116, 79.956], [117, 80.362], [120, 81.546], [128, 84.565], [136, 87.526], [144, 90.486], [152, 93.47], [160, 96.547], [168, 99.577], [176, 102.584], [184, 105.544], [192, 108.528], [195, 109.643], [196, 109.991], [200, 109.991], [208, 112.371], [216, 114.774], [224, 117.189], [232, 119.581], [240, 121.995], [248, 124.399], [256, 126.802], [264, 129.194], [272, 131.597], [280, 134.012], [288, 136.427], [296, 138.842], [304, 141.291], [312, 143.729], [320, 146.167], [322, 146.771], [323, 147.468], [328, 149.302], [336, 152.297], [344, 155.269], [352, 158.242], [359, 160.935], [360, 161.044], [368, 163.39], [376, 165.746], [384, 168.115], [392, 170.472], [400, 172.84], [408, 175.208], [416, 177.577], [424, 179.945], [432, 182.314], [440, 184.671], [448, 187.027], [456, 189.384], [464, 191.764], [472, 194.144], [480, 196.513], [482, 197.105], [483, 197.618], [496, 197.618], [504, 200.509], [512, 203.481], [520, 206.465], [528, 209.449], [536, 212.398], [544, 215.335], [552, 218.284], [560, 221.268], [563, 222.394]], "end": 568, "endLabel": "72.1", "stage": {"width": 10, "depth": 8}, "dancers": [{"id": "L1", "label": "BAT", "name": "BAT", "color": "#118ab2"}, {"id": "F1", "label": "IB", "name": "IB", "color": "#ef476f"}, {"id": "L2", "label": "AH", "name": "AH", "color": "#06d6a0"}, {"id": "F2", "label": "THM", "name": "THM", "color": "#ffd166"}, {"id": "L3", "label": "AS", "name": "AS", "color": "#00bbf9"}, {"id": "F3", "label": "NK", "name": "NK", "color": "#f78c6b"}, {"id": "L4", "label": "OE", "name": "OE", "color": "#83c5be"}, {"id": "F4", "label": "RV", "name": "RV", "color": "#f15bb5"}, {"id": "L5", "label": "PW", "name": "PW", "color": "#9b5de5"}, {"id": "F5", "label": "IT", "name": "IT", "color": "#fee440"}], "formations": [{"name": "Opening", "at": 0, "label": "1.1", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4, 2.6, 0], "L2": [-2, 3.5, 0], "F2": [-2, 2.6, 0], "L3": [0, 3.5, 0], "F3": [0, 2.6, 0], "L4": [2, 3.5, 0], "F4": [2, 2.6, 0], "L5": [4, 3.5, 0], "F5": [4, 2.6, 0]}, "notes": "00:00 Intro. Follows in front of their leads until 00:02. Leads stand still until 00:11.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Walk: left side", "at": 4, "label": "1.5", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4.9, 3.5, 0], "L2": [-2, 3.5, 0], "F2": [-2.9, 3.5, 0], "L3": [0, 3.5, 0], "F3": [-0.9, 3.5, 0], "L4": [2, 3.5, 0], "F4": [1.1, 3.5, 0], "L5": [4, 3.5, 0], "F5": [3.1, 3.5, 0]}, "notes": "00:02 Follows walk up and clockwise round their leads (walking, not heels yet).", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Walk: behind", "at": 6, "label": "1.7", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4, 4.4, 0], "L2": [-2, 3.5, 0], "F2": [-2, 4.4, 0], "L3": [0, 3.5, 0], "F3": [0, 4.4, 0], "L4": [2, 3.5, 0], "F4": [2, 4.4, 0], "L5": [4, 3.5, 0], "F5": [4, 4.4, 0]}, "notes": "Walking behind the leads.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Heels: right side", "at": 8, "label": "2.1", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-3.3, 3.5, 0], "L2": [-2, 3.5, 0], "F2": [-1.3, 3.5, 0], "L3": [0, 3.5, 0], "F3": [0.7, 3.5, 0], "L4": [2, 3.5, 0], "F4": [2.7, 3.5, 0], "L5": [4, 3.5, 0], "F5": [4.7, 3.5, 0]}, "notes": "00:05 Follows reach the leads' right side; the heels choreo starts.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Heels: towards the audience", "at": 14, "label": "2.7", "move": 6, "positions": {"L1": [-4, 3.5, 0], "F1": [-3.3, 2.3, 0], "L2": [-2, 3.5, 0], "F2": [-1.3, 2.3, 0], "L3": [0, 3.5, 0], "F3": [0.7, 2.3, 0], "L4": [2, 3.5, 0], "F4": [2.7, 2.3, 0], "L5": [4, 3.5, 0], "F5": [4.7, 2.3, 0]}, "notes": "Heels choreo, heading front towards the audience.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Reconnect", "at": 16, "label": "3.1", "move": 2, "positions": {"L1": [-4, 2.3, 90], "F1": [-3.3, 2.3, 270], "L2": [-2, 2.3, 90], "F2": [-1.3, 2.3, 270], "L3": [0, 2.3, 90], "F3": [0.7, 2.3, 270], "L4": [2, 2.3, 90], "F4": [2.7, 2.3, 270], "L5": [4, 2.3, 90], "F5": [4.7, 2.3, 270]}, "notes": "00:11 Partnerwork 1, very slow cha cha. Leads step forward to meet the follows, leads on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "V", "at": 36, "label": "5.5", "move": 4, "positions": {"L1": [-4.35, 5, 90], "F1": [-3.65, 5, 270], "L2": [-2.35, 3.5, 90], "F2": [-1.65, 3.5, 270], "L3": [-0.35, 2, 90], "F3": [0.35, 2, 270], "L4": [1.65, 3.5, 90], "F4": [2.35, 3.5, 270], "L5": [3.65, 5, 90], "F5": [4.35, 5, 270]}, "notes": "Leads stay on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Shines 1: leads right", "at": 64, "label": "9.1", "move": 8, "positions": {"L1": [1, 5.6, 0], "F1": [-4.4, 4, 0], "L2": [1.9, 4.6, 0], "F2": [-3.2, 3.2, 0], "L3": [2.8, 3.6, 0], "F3": [-2, 2.4, 0], "L4": [3.7, 2.6, 0], "F4": [-0.8, 1.6, 0], "L5": [4.6, 1.6, 0], "F5": [0.4, 0.8, 0]}, "notes": "00:36 Shines, pachanga first, in place until 9.1. Leads to the right, follows left and in front.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner NK", "F2": "next partner BAT", "L3": "next partner RV", "F3": "next partner AH", "L4": "next partner IT", "F4": "next partner AS", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "Shines 1: block", "at": 84, "label": "11.5", "move": 4, "positions": {"L1": [2.2, 5.6, 0], "F1": [-4.2, 3, 0], "L2": [4, 5.6, 0], "F2": [-3, 2, 0], "L3": [3.1, 4.2, 0], "F3": [-1.6, 1.4, 0], "L4": [2.2, 2.8, 0], "F4": [-0.2, 2, 0], "L5": [4, 2.8, 0], "F5": [1, 3, 0]}, "notes": "Position change: leads in a block on the right, follows in an arc in front.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner NK", "F2": "next partner BAT", "L3": "next partner RV", "F3": "next partner AH", "L4": "next partner IT", "F4": "next partner AS", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "Shines 1: two rows", "at": 104, "label": "14.1", "move": 8, "positions": {"L1": [-4.5, 4.6, 0], "F1": [-4, 2.2, 0], "L2": [2.25, 4.6, 0], "F2": [-2, 2.2, 0], "L3": [0, 4.6, 0], "F3": [0, 2.2, 0], "L4": [-2.25, 4.6, 0], "F4": [2, 2.2, 0], "L5": [4.5, 4.6, 0], "F5": [4, 2.2, 0]}, "notes": "Open out across the stage. Travel to your next partner during eight 9 of the shines.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner NK", "F2": "next partner BAT", "L3": "next partner RV", "F3": "next partner AH", "L4": "next partner IT", "F4": "next partner AS", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "W", "at": 120, "label": "16.1", "move": 10, "positions": {"L1": [-1.65, 2.5, 270], "F1": [1.65, 2.5, 90], "L2": [-3.65, 4.5, 270], "F2": [-2.35, 2.5, 90], "L3": [4.35, 4.5, 270], "F3": [-4.35, 4.5, 90], "L4": [0.35, 4.5, 270], "F4": [3.65, 4.5, 90], "L5": [2.35, 2.5, 270], "F5": [-0.35, 4.5, 90]}, "notes": "01:20 Partnerwork 2, fast cha cha, new partners. Follows start on the left.", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with NK", "F2": "with BAT", "L3": "with RV", "F3": "with AH", "L4": "with IT", "F4": "with AS", "L5": "with IB", "F5": "with OE"}}, {"name": "Diagonal", "at": 140, "label": "18.5", "move": 6, "positions": {"L1": [-1.65, 5, 270], "F1": [1.65, 3, 90], "L2": [-3.65, 6, 270], "F2": [-2.35, 5, 90], "L3": [4.35, 2, 270], "F3": [-4.35, 6, 90], "L4": [0.35, 4, 270], "F4": [3.65, 2, 90], "L5": [2.35, 3, 270], "F5": [-0.35, 4, 90]}, "notes": "", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with NK", "F2": "with BAT", "L3": "with RV", "F3": "with AH", "L4": "with IT", "F4": "with AS", "L5": "with IB", "F5": "with OE"}}, {"name": "Follows in front", "at": 160, "label": "21.1", "move": 6, "positions": {"L1": [-2, 2.5, 0], "F1": [2, 1.9, 0], "L2": [-4, 3.3, 0], "F2": [-2, 1.9, 0], "L3": [4, 3.3, 0], "F3": [-4, 2.7, 0], "L4": [0, 2.3, 0], "F4": [4, 2.7, 0], "L5": [2, 2.5, 0], "F5": [0, 1.7, 0]}, "notes": "01:35 End with follows directly in front of the leads.", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with NK", "F2": "with BAT", "L3": "with RV", "F3": "with AH", "L4": "with IT", "F4": "with AS", "L5": "with IB", "F5": "with OE"}}, {"name": "Shines 2: chevrons", "at": 176, "label": "23.1", "move": 8, "positions": {"L1": [-2, 3, 0], "F1": [2, 4.8, 0], "L2": [-4, 4, 0], "F2": [-2, 4.8, 0], "L3": [4, 4, 0], "F3": [-4, 5.8, 0], "L4": [0, 2, 0], "F4": [4, 5.8, 0], "L5": [2, 3, 0], "F5": [0, 3.8, 0]}, "notes": "01:35 Shines. New places; travel to your next partner during eight 5 of the shines.", "cues": {"L1": "next partner IT", "F1": "next partner AH", "L2": "next partner IB", "F2": "next partner AS", "L3": "next partner THM", "F3": "next partner OE", "L4": "next partner NK", "F4": "next partner PW", "L5": "next partner RV", "F5": "next partner BAT"}}, {"name": "Two lines", "at": 200, "label": "26.1", "move": 13, "positions": {"L1": [0.35, 2.5, 270], "F1": [-2.1, 5, 90], "L2": [-1.4, 5, 270], "F2": [1.4, 5, 90], "L3": [2.1, 5, 270], "F3": [-3.85, 2.5, 90], "L4": [-3.15, 2.5, 270], "F4": [3.15, 2.5, 90], "L5": [3.85, 2.5, 270], "F5": [-0.35, 2.5, 90]}, "notes": "01:50 Partnerwork 3, salsa, new partners. Follows start on the left.", "cues": {"L1": "with IT", "F1": "with AH", "L2": "with IB", "F2": "with AS", "L3": "with THM", "F3": "with OE", "L4": "with NK", "F4": "with PW", "L5": "with RV", "F5": "with BAT"}}, {"name": "Rueda", "at": 248, "label": "32.1", "move": 8, "positions": {"L1": [2.28, 3.26, 252], "F1": [0.82, 5.13, 144], "L2": [1.41, 5.94, 324], "F2": [-0.82, 5.13, 216], "L3": [-1.41, 5.94, 36], "F3": [-1.33, 3.57, 288], "L4": [-2.28, 3.26, 108], "F4": [0, 2.6, 0], "L5": [0, 1.6, 180], "F5": [1.33, 3.57, 72]}, "notes": "Close up into a circle for the substitution.", "cues": {"L1": "with IT", "F1": "with AH", "L2": "with IB", "F2": "with AS", "L3": "with THM", "F3": "with OE", "L4": "with NK", "F4": "with PW", "L5": "with RV", "F5": "with BAT"}}, {"name": "Substitution", "at": 264, "label": "34.1", "move": 6, "positions": {"L1": [2.28, 3.26, 252], "F1": [-0.82, 5.13, 216], "L2": [1.41, 5.94, 324], "F2": [-1.33, 3.57, 288], "L3": [-1.41, 5.94, 36], "F3": [0, 2.6, 0], "L4": [-2.28, 3.26, 108], "F4": [1.33, 3.57, 72], "L5": [0, 1.6, 180], "F5": [0.82, 5.13, 144]}, "notes": "02:08 Every follow moves on to the next lead round the circle.", "cues": {"L1": "with RV", "F1": "with AS", "L2": "with IT", "F2": "with OE", "L3": "with IB", "F3": "with PW", "L4": "with THM", "F4": "with BAT", "L5": "with NK", "F5": "with AH"}}, {"name": "Oval", "at": 296, "label": "38.1", "move": 8, "positions": {"L1": [3.11, 3.34, 270], "F1": [-2.05, 5.01, 90], "L2": [2.05, 5.01, 270], "F2": [-3.11, 3.34, 90], "L3": [-1.35, 5.01, 270], "F3": [-0.35, 2.3, 90], "L4": [-2.41, 3.34, 270], "F4": [2.41, 3.34, 90], "L5": [0.35, 2.3, 270], "F5": [1.35, 5.01, 90]}, "notes": "Salsa with the new partner, opening out into an oval. Finish with follows on the left.", "cues": {"L1": "with RV", "F1": "with AS", "L2": "with IT", "F2": "with OE", "L3": "with IB", "F3": "with PW", "L4": "with THM", "F4": "with BAT", "L5": "with NK", "F5": "with AH"}}, {"name": "Shines 3: in place", "at": 328, "label": "42.1", "move": 8, "positions": {"L1": [3.11, 3.34, 0], "F1": [-2.05, 5.01, 0], "L2": [2.05, 5.01, 0], "F2": [-3.11, 3.34, 0], "L3": [-1.35, 5.01, 0], "F3": [-0.35, 2.3, 0], "L4": [-2.41, 3.34, 0], "F4": [2.41, 3.34, 0], "L5": [0.35, 2.3, 0], "F5": [1.35, 5.01, 0]}, "notes": "02:29 Boogaloo shines, follows on the left of the leads. Stay in place.", "cues": {"L1": "next partner NK", "F1": "next partner OE", "L2": "next partner RV", "F2": "next partner PW", "L3": "next partner IT", "F3": "next partner BAT", "L4": "next partner IB", "F4": "next partner AH", "L5": "next partner THM", "F5": "next partner AS"}}, {"name": "Shines 3: drift", "at": 344, "label": "44.1", "move": 6, "positions": {"L1": [3.21, 3.34, 0], "F1": [-2.15, 5.01, 0], "L2": [2.15, 5.01, 0], "F2": [-3.21, 3.34, 0], "L3": [-1.25, 5.01, 0], "F3": [-0.45, 2.3, 0], "L4": [-2.31, 3.34, 0], "F4": [2.31, 3.34, 0], "L5": [0.45, 2.3, 0], "F5": [1.25, 5.01, 0]}, "notes": "Subtle moves only: open a little wider.", "cues": {"L1": "next partner NK", "F1": "next partner OE", "L2": "next partner RV", "F2": "next partner PW", "L3": "next partner IT", "F3": "next partner BAT", "L4": "next partner IB", "F4": "next partner AH", "L5": "next partner THM", "F5": "next partner AS"}}, {"name": "New partners", "at": 368, "label": "47.1", "move": 8, "positions": {"L1": [0.25, 2.3, 270], "F1": [-2.15, 5.01, 90], "L2": [3.01, 3.34, 270], "F2": [-3.21, 3.34, 90], "L3": [1.95, 5.01, 270], "F3": [-0.45, 2.3, 90], "L4": [-1.45, 5.01, 270], "F4": [2.31, 3.34, 90], "L5": [-2.51, 3.34, 270], "F5": [1.25, 5.01, 90]}, "notes": "02:40 One eight at salsa tempo: follows stay, each lead moves one place round the oval to his new partner. 02:41 Partnerwork 4, salsa. Follows start on the left.", "cues": {"L1": "with NK", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L3": "with IT", "F3": "with BAT", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with AS"}}, {"name": "Upside-down W", "at": 400, "label": "51.1", "move": 16, "positions": {"L1": [0.35, 2.6, 270], "F1": [-2.35, 3.6, 90], "L2": [4.35, 2.6, 270], "F2": [-4.35, 2.6, 90], "L3": [2.35, 3.6, 270], "F3": [-0.35, 2.6, 90], "L4": [-1.65, 3.6, 270], "F4": [3.65, 2.6, 90], "L5": [-3.65, 2.6, 270], "F5": [1.65, 3.6, 90]}, "notes": "", "cues": {"L1": "with NK", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L3": "with IT", "F3": "with BAT", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with AS"}}, {"name": "Line", "at": 440, "label": "56.1", "move": 8, "positions": {"L1": [0.35, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [4.35, 3.5, 270], "F2": [-4.35, 3.5, 90], "L3": [2.35, 3.5, 270], "F3": [-0.35, 3.5, 90], "L4": [-1.65, 3.5, 270], "F4": [3.65, 3.5, 90], "L5": [-3.65, 3.5, 270], "F5": [1.65, 3.5, 90]}, "notes": "03:02 Salsa continues. A partner switch is possible here but tight; not used.", "cues": {"L1": "with NK", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L3": "with IT", "F3": "with BAT", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with AS"}}, {"name": "Shines 4: afro / palo circle", "at": 504, "label": "64.1", "move": 22, "positions": {"L1": [-1.65, 6.27, 36], "F1": [-2.66, 4.87, 72], "L2": [1.65, 6.27, 324], "F2": [0, 6.8, 360], "L3": [2.66, 3.13, 252], "F3": [2.66, 4.87, 288], "L4": [0, 1.2, 180], "F4": [1.65, 1.73, 216], "L5": [-2.66, 3.13, 108], "F5": [-1.65, 1.73, 144]}, "notes": "03:17 Shines, afro / palo. Everyone apart; find your first partner, who stands next to you in the circle.", "cues": {"L1": "next partner IB", "F1": "next partner BAT", "L2": "next partner THM", "F2": "next partner AH", "L3": "next partner NK", "F3": "next partner AS", "L4": "next partner RV", "F4": "next partner OE", "L5": "next partner IT", "F5": "next partner PW"}}, {"name": "Connect", "at": 512, "label": "65.1", "move": 4, "positions": {"L1": [-1.8, 5.57, 270], "F1": [-2.5, 5.57, 90], "L2": [1.17, 6.53, 270], "F2": [0.47, 6.53, 90], "L3": [3.01, 4, 270], "F3": [2.31, 4, 90], "L4": [1.17, 1.47, 270], "F4": [0.47, 1.47, 90], "L5": [-1.8, 2.43, 270], "F5": [-2.5, 2.43, 90]}, "notes": "03:24 Partners connect where they stand, follows on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Finale V", "at": 524, "label": "66.5", "move": 8, "positions": {"L1": [-4, 5.8, 0], "F1": [-4, 5.2, 0], "L2": [4, 5.8, 0], "F2": [4, 5.2, 0], "L3": [0, 2.8, 0], "F3": [0, 2.2, 0], "L4": [2, 4.3, 0], "F4": [2, 3.7, 0], "L5": [-2, 4.3, 0], "F5": [-2, 3.7, 0]}, "notes": "Follows mostly in front of the leads.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Final pose", "at": 536, "label": "68.1", "move": 8, "positions": {"L1": [-2.6, 4.5, 0], "F1": [-2.45, 3.9, 0], "L2": [2.6, 4.5, 0], "F2": [2.75, 3.9, 0], "L3": [0, 3.3, 0], "F3": [0.15, 2.7, 0], "L4": [1.3, 3.9, 0], "F4": [1.45, 3.3, 0], "L5": [-1.3, 3.9, 0], "F5": [-1.15, 3.3, 0]}, "notes": "Follows in front, left leg up, held by the lead; her head to the right of his. Check the ending against the music.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L3": "with NK", "F3": "with AS", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}], "sections": [{"name": "Beginning", "at": 0}, {"name": "1st cha cha PW (slow)", "at": 16}, {"name": "Musicality shines", "at": 52}, {"name": "2nd cha cha PW (fast)", "at": 120}, {"name": "2nd shines", "at": 160}, {"name": "1st salsa PW", "at": 200}, {"name": "Boogaloo shines", "at": 328}, {"name": "2nd salsa PW", "at": 360}, {"name": "Afro / palo shines", "at": 496}, {"name": "Final PW and pose", "at": 512}], "music": "music/el-mulato.mp3", "notes": "Draft following the section plan in .claude/skills/el-mulato-context."}</script>
+<script>
+"use strict";
+const C = JSON.parse(document.getElementById("data").textContent);
+const F = C.formations, W = C.stage.width, D = C.stage.depth;
+const NS = "http://www.w3.org/2000/svg", R = 0.28, FLOOR = "#22252b";
+const $ = id => document.getElementById(id);
+const byId = Object.fromEntries(C.dancers.map(d => [d.id, d]));
+const SYNC = C.sync && C.sync.length >= 2 ? C.sync : [[0, C.offset], [8, C.offset + 8 * 60 / C.bpm]];
+function segment(c) {
+  let k = 0;
+  while (k < SYNC.length - 2 && c > SYNC[k + 1][0]) k++;
+  return k;
+}
+function countToTime(c) {
+  const k = segment(c), [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t0 + (c - c0) * (t1 - t0) / (c1 - c0);
+}
+function timeToCount(t) {
+  let k = SYNC.length - 2;
+  if (t < SYNC[0][1]) k = 0;
+  else for (let j = 0; j < SYNC.length - 1; j++) if (t < SYNC[j + 1][1]) { k = j; break; }
+  while (k > 0 && SYNC[k + 1][1] === SYNC[k][1]) k--;
+  const [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t1 === t0 ? c1 : c0 + (t - t0) * (c1 - c0) / (t1 - t0);
+}
+function tempoAt(c) {
+  if (!(C.sync && C.sync.length >= 2)) return C.bpm;
+  let k = segment(c);
+  while (k < SYNC.length - 2 && SYNC[k + 1][1] === SYNC[k][1]) k++;
+  const [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t1 > t0 ? 60 * (c1 - c0) / (t1 - t0) : C.bpm;
+}
+function tempoRange() {
+  const bpms = [];
+  for (let k = 0; k < SYNC.length - 1; k++)
+    if (SYNC[k + 1][1] > SYNC[k][1] && SYNC[k + 1][0] - SYNC[k][0] >= 4) bpms.push(60 * (SYNC[k + 1][0] - SYNC[k][0]) / (SYNC[k + 1][1] - SYNC[k][1]));
+  if (!bpms.length) return `${C.bpm} bpm`;
+  const lo = Math.round(Math.min(...bpms)), hi = Math.round(Math.max(...bpms));
+  return lo === hi ? `${lo} bpm` : `${lo}–${hi} bpm`;
+}
+const S = C.sections || [];
+function sectionAt(c) {
+  let k = -1;
+  for (let j = 0; j < S.length; j++) if (S[j].at <= c + 1e-9) k = j;
+  return k;
+}
+function relLabel(c) {
+  const k = sectionAt(c);
+  if (k < 0) return label(c);
+  const e = Math.floor(c / 8) - Math.floor(S[k].at / 8) + 1, n = Math.floor(c % 8) + 1;
+  return `${e}.${n}${c - Math.floor(c) >= 0.5 ? "&" : ""}`;
+}
+function fmtTime(t) { return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`; }
+
+let clock = countToTime(0), count = 0, playing = false, rate = 1, last = 0, lastBeat = null;
+let focus = null, ghost = true, metro = false, musicOn = false, audio = null, actx = null;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function label(c) {
+  if (c < 0) return "–";
+  const e = Math.floor(c / 8) + 1, n = Math.floor(c % 8) + 1;
+  return `${e}.${n}${c - Math.floor(c) >= 0.5 ? "&" : ""}`;
+}
+function inkFor(hex) {
+  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  const l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return l > 150 ? "#1d1b18" : "#fff";
+}
+const sy = y => D - y;
+const ease = t => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+function lerpAngle(a, b, t) {
+  if (a == null) return b;
+  if (b == null) return a;
+  const d = ((b - a + 540) % 360) - 180;
+  return a + d * t;
+}
+function offstage(p) {
+  return [(p[0] < 0 ? -1 : 1) * (W / 2 + 0.9), p[1], p[2]];
+}
+
+function floor(svg, pad) {
+  svg.setAttribute("viewBox", `${-W / 2 - pad} ${-0.7} ${W + 2 * pad} ${D + 1.5}`);
+  const g = el("g", {}, svg);
+  el("rect", { x: -W / 2, y: 0, width: W, height: D, fill: FLOOR, rx: 0.08 }, g);
+  for (let x = Math.ceil(-W / 2); x <= W / 2; x++)
+    el("line", { x1: x, y1: 0, x2: x, y2: D, stroke: x === 0 ? "#4a4f58" : "#30343b", "stroke-width": x === 0 ? 0.035 : 0.02 }, g);
+  for (let y = 1; y < D; y++)
+    el("line", { x1: -W / 2, y1: y, x2: W / 2, y2: y, stroke: "#30343b", "stroke-width": 0.02 }, g);
+  el("line", { x1: -W / 2, y1: D, x2: W / 2, y2: D, stroke: "#ff5d73", "stroke-width": 0.05 }, g);
+  const t = el("text", { x: 0, y: D + 0.55, "text-anchor": "middle", "font-size": 0.3, fill: "#8a8d94", "letter-spacing": 0.08 }, g);
+  t.textContent = "AUDIENCE";
+  const b = el("text", { x: 0, y: -0.25, "text-anchor": "middle", "font-size": 0.26, fill: "#5d6068", "letter-spacing": 0.08 }, g);
+  b.textContent = "BACK";
+  return g;
+}
+function dancerShape(parent, d, opts = {}) {
+  const g = el("g", { cursor: opts.static ? "default" : "pointer" }, parent);
+  const marker = el("path", { d: `M ${-0.11} ${R - 0.02} L 0.11 ${R - 0.02} L 0 ${R + 0.16} Z`, fill: d.color }, g);
+  el("circle", { r: R, fill: d.color, stroke: "#0e0f11", "stroke-width": 0.03 }, g);
+  const t = el("text", { y: 0.1, "text-anchor": "middle", "font-size": d.label.length > 2 ? 0.2 : 0.27, "font-weight": 700, fill: inkFor(d.color), "pointer-events": "none" }, g);
+  t.textContent = d.label;
+  return { g, marker };
+}
+function place(shape, x, y, f, opacity) {
+  shape.g.setAttribute("transform", `translate(${x.toFixed(3)} ${sy(y).toFixed(3)})`);
+  shape.marker.style.display = f == null ? "none" : "";
+  if (f != null) shape.marker.setAttribute("transform", `rotate(${(-f).toFixed(1)})`);
+  shape.g.setAttribute("opacity", opacity);
+}
+
+function state(c) {
+  let i = -1;
+  for (let k = 0; k < F.length; k++) if (F[k].at <= c + 1e-9) i = k;
+  const before = i < 0;
+  if (before) i = 0;
+  const cur = F[i], nxt = before ? null : F[i + 1];
+  let t = 0;
+  if (nxt) {
+    const start = nxt.at - nxt.move;
+    if (c > start) t = Math.min(1, (c - start) / nxt.move);
+  }
+  const e = ease(t), pos = {};
+  for (const d of C.dancers) {
+    const a = cur.positions[d.id], b = nxt ? nxt.positions[d.id] : a;
+    if (!a && !b) { pos[d.id] = null; continue; }
+    const pa = a || offstage(b), pb = b || offstage(a);
+    pos[d.id] = {
+      x: lerp(pa[0], pb[0], e), y: lerp(pa[1], pb[1], e),
+      f: lerpAngle(pa[2], pb[2], e),
+      o: lerp(a ? 1 : 0, b ? 1 : 0, e),
+    };
+  }
+  return { i, t, cur, nxt, pos };
+}
+
+/* ---------- stage view ---------- */
+const stage = $("stage");
+floor(stage, 1.3);
+const trail = el("g", {}, stage);
+const ghosts = el("g", {}, stage);
+const shapes = {}, ghostShapes = {};
+for (const d of C.dancers) {
+  const gs = el("circle", { r: R, fill: "none", stroke: d.color, "stroke-width": 0.04, "stroke-dasharray": "0.08 0.06", opacity: 0.8 }, ghosts);
+  ghostShapes[d.id] = gs;
+}
+for (const d of C.dancers) {
+  shapes[d.id] = dancerShape(stage, d);
+  shapes[d.id].g.addEventListener("click", () => setFocus(d.id));
+}
+
+function drawTrail() {
+  trail.replaceChildren();
+  if (!focus) return;
+  const d = byId[focus], pts = [];
+  F.forEach((f, k) => { const p = f.positions[focus]; if (p) pts.push([p[0], p[1], k + 1]); });
+  if (pts.length > 1)
+    el("polyline", { points: pts.map(p => `${p[0]},${sy(p[1])}`).join(" "), fill: "none", stroke: d.color, "stroke-width": 0.05, "stroke-linejoin": "round", opacity: 0.7 }, trail);
+  for (const p of pts) {
+    el("circle", { cx: p[0], cy: sy(p[1]), r: 0.13, fill: FLOOR, stroke: d.color, "stroke-width": 0.04 }, trail);
+    const t = el("text", { x: p[0], y: sy(p[1]) + 0.06, "text-anchor": "middle", "font-size": 0.15, fill: "#fff" }, trail);
+    t.textContent = p[2];
+  }
+}
+
+function render() {
+  const s = state(count);
+  for (const d of C.dancers) {
+    const p = s.pos[d.id], sh = shapes[d.id];
+    if (!p) { sh.g.setAttribute("opacity", 0); continue; }
+    const dim = focus && focus !== d.id ? 0.25 : 1;
+    place(sh, p.x, p.y, p.f, p.o * dim);
+  }
+  for (const d of C.dancers) {
+    const gs = ghostShapes[d.id], q = s.nxt && s.nxt.positions[d.id];
+    if (!ghost || !q || s.t >= 1) { gs.style.display = "none"; continue; }
+    gs.style.display = "";
+    gs.setAttribute("cx", q[0]); gs.setAttribute("cy", sy(q[1]));
+    gs.setAttribute("opacity", focus && focus !== d.id ? 0.2 : 0.8);
+  }
+  const sk = sectionAt(count);
+  setText("section", sk < 0 ? C.title : S[sk].name, true);
+  setText("count", relLabel(count));
+  setText("tempo", `${Math.round(tempoAt(Math.max(0, count)))} bpm`);
+  if (C.music) setText("clock", fmtTime(Math.max(0, countToTime(Math.max(0, count)))));
+  const moving = s.t > 0 && s.t < 1, ci = s.t >= 1 ? s.i + 1 : s.i;
+  setText("fname", moving ? `${s.cur.name} → ${s.nxt.name} · arrive ${relLabel(s.nxt.at)}` : F[ci].name, true);
+  setText("fstate", `${ci + 1}/${F.length}`);
+  const shown = F[ci];
+  setText("notes", shown.notes || "", true);
+  const cue = focus && shown.cues[focus] ? `${byId[focus].name}: ${shown.cues[focus]}` : "";
+  setText("cue", cue || (focus ? `Following ${byId[focus].name}` : "Click a dancer to follow their path"), true);
+  $("cue").classList.toggle("hint", !cue);
+  if (sk !== curSec) {
+    curSec = sk;
+    segEls.forEach((e, k) => { e.classList.toggle("cur", k === sk); e.classList.toggle("done", k < sk); });
+    secEls.forEach((e, k) => e.classList.toggle("cur", k === sk));
+  }
+  if (ci !== curIdx || moving !== wasMoving) {
+    fEls.forEach((li, k) => {
+      li.classList.toggle("cur", k === ci);
+      li.classList.toggle("past", k < ci);
+      li.classList.toggle("next", moving && k === s.i + 1);
+    });
+    if (ci !== curIdx) { curIdx = ci; centerList(true); }
+    wasMoving = moving;
+  }
+  $("head").style.left = `${100 * Math.max(0, count) / C.end}%`;
+}
+function setText(id, text, withTitle) {
+  const e = $(id);
+  if (e.textContent !== text) { e.textContent = text; if (withTitle) e.title = text; }
+}
+let curIdx = -1, curSec = -2, wasMoving = false;
+function centerList(smooth) {
+  const ul = $("flist"), li = fEls[curIdx];
+  if (!li) return;
+  ul.scrollTo({ top: li.offsetTop - (ul.clientHeight - li.offsetHeight) / 2, behavior: smooth ? "smooth" : "auto" });
+}
+function edgeFades() {
+  const ul = $("flist");
+  ul.classList.toggle("up", ul.scrollTop > 1);
+  ul.classList.toggle("down", ul.scrollTop + ul.clientHeight < ul.scrollHeight - 1);
+}
+$("flist").addEventListener("scroll", edgeFades, { passive: true });
+addEventListener("resize", () => { centerList(false); edgeFades(); });
+
+/* ---------- timeline and side lists ---------- */
+const pct = c => `${100 * c / C.end}%`;
+const segEls = S.map((sec, k) => {
+  const e = document.createElement("div"), stop = k + 1 < S.length ? S[k + 1].at : C.end;
+  e.className = "seg";
+  e.style.left = pct(sec.at);
+  e.style.width = pct(stop - sec.at);
+  e.textContent = e.title = sec.name;
+  $("segs").appendChild(e);
+  return e;
+});
+for (const f of F) {
+  const t = document.createElement("div");
+  t.className = "tick";
+  t.style.left = pct(f.at);
+  $("ticks").appendChild(t);
+}
+const tl = $("timeline");
+function tlSeek(e) {
+  const r = tl.getBoundingClientRect();
+  seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * C.end);
+}
+tl.addEventListener("pointerdown", e => { tl.setPointerCapture(e.pointerId); tlSeek(e); });
+tl.addEventListener("pointermove", e => { if (tl.hasPointerCapture(e.pointerId)) tlSeek(e); });
+
+const fEls = [], secEls = [];
+F.forEach((f, k) => {
+  for (let j = k ? sectionAt(F[k - 1].at) + 1 : 0; j <= sectionAt(f.at); j++) {
+    const h = document.createElement("li");
+    h.className = "sec";
+    h.textContent = h.title = S[j].name;
+    h.addEventListener("click", () => seek(S[j].at));
+    secEls[j] = h;
+    $("flist").appendChild(h);
+  }
+  const li = document.createElement("li");
+  fEls.push(li);
+  li.innerHTML = `<span class="mono"></span><span class="mono"></span><span></span><span class="mono"></span>`;
+  li.children[0].textContent = k + 1;
+  li.children[1].textContent = relLabel(f.at);
+  li.children[2].textContent = f.name;
+  li.children[2].title = f.name;
+  if (C.music) li.children[3].textContent = fmtTime(Math.max(0, countToTime(f.at))).replace(/\.\d$/, "");
+  li.addEventListener("click", () => seek(f.at));
+  $("flist").appendChild(li);
+});
+for (const d of C.dancers) {
+  const li = document.createElement("li");
+  li.dataset.id = d.id;
+  li.innerHTML = `<span class="sw"></span><span class="mono"></span><span></span>`;
+  li.children[0].style.background = d.color;
+  li.children[1].textContent = d.label;
+  li.children[2].textContent = d.name;
+  li.title = `${d.name} (${d.id})`;
+  li.addEventListener("click", () => setFocus(d.id));
+  $("dlist").appendChild(li);
+}
+function setFocus(id) {
+  focus = focus === id ? null : id;
+  document.querySelectorAll("#dlist li").forEach(li => li.classList.toggle("cur", li.dataset.id === focus));
+  drawTrail();
+  render();
+}
+
+/* ---------- playback ---------- */
+const useMusic = () => musicOn && audio;
+function seek(c) {
+  count = Math.max(0, Math.min(C.end, c));
+  clock = countToTime(count);
+  lastBeat = Math.floor(count) - (Number.isInteger(count) ? 1 : 0);
+  if (useMusic()) audio.currentTime = Math.max(0, clock);
+  render();
+}
+function click(accent) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.frequency.value = accent ? 1500 : 1000;
+  g.gain.setValueAtTime(accent ? 0.35 : 0.2, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.06);
+}
+function play() {
+  if (!actx) { try { actx = new AudioContext(); } catch { actx = null; } }
+  if (count >= C.end - 0.01) seek(0);
+  playing = true;
+  $("play").textContent = "Pause";
+  if (useMusic()) {
+    audio.playbackRate = rate;
+    audio.currentTime = Math.max(0, countToTime(count));
+    audio.play().catch(() => { musicOn = false; $("music").classList.remove("on"); $("warn").textContent = "Could not play the music file."; });
+  }
+  last = performance.now();
+  requestAnimationFrame(tick);
+}
+function stop() {
+  playing = false;
+  $("play").textContent = "Play";
+  if (audio) audio.pause();
+}
+function tick(now) {
+  if (!playing) return;
+  if (useMusic() && !audio.paused) count = timeToCount(audio.currentTime);
+  else if (!useMusic()) { clock += (now - last) / 1000 * rate; count = timeToCount(clock); }
+  last = now;
+  if (count >= C.end) { count = C.end; stop(); }
+  const beat = Math.floor(count);
+  if (beat !== lastBeat) { if (metro && beat >= 0 && count < C.end) click(beat % 8 === 0); lastBeat = beat; }
+  render();
+  if (playing) requestAnimationFrame(tick);
+}
+function jump(dir) {
+  if (dir > 0 && count < F[0].at - 0.01) return seek(F[0].at);
+  const s = state(count), ci = s.t >= 1 ? s.i + 1 : s.i, k = ci + dir;
+  seek(k < 0 ? 0 : k >= F.length ? C.end : F[k].at);
+}
+
+$("play").onclick = () => playing ? stop() : play();
+$("prev").onclick = () => jump(-1);
+$("next").onclick = () => jump(1);
+$("rate").onchange = e => { rate = parseFloat(e.target.value); if (audio) audio.playbackRate = rate; };
+function toggle(btn, on) { $(btn).classList.toggle("on", on); return on; }
+$("metro").onclick = () => { metro = toggle("metro", !metro); if (!actx) { try { actx = new AudioContext(); } catch {} } };
+$("ghost").onclick = () => { ghost = toggle("ghost", !ghost); render(); };
+if (C.music) {
+  audio = new Audio(C.music);
+  audio.preload = "auto";
+  audio.addEventListener("error", () => { $("warn").textContent = `Music not found: ${C.music}`; musicOn = false; toggle("music", false); audio = null; });
+  musicOn = toggle("music", true);
+  $("music").onclick = () => { const was = playing; if (was) stop(); musicOn = toggle("music", !musicOn); if (was) play(); };
+} else {
+  $("clockStat").hidden = true;
+  $("music").disabled = true;
+  $("music").title = "No music in this choreo";
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); playing ? stop() : play(); }
+  else if (k === "ArrowRight") { e.preventDefault(); jump(1); }
+  else if (k === "ArrowLeft") { e.preventDefault(); jump(-1); }
+  else if (k === "Home") seek(0);
+  else if (k === "g" || k === "G") $("ghost").click();
+  else if (k === "m" || k === "M") $("metro").click();
+  else if (k === "s" || k === "S") setView(!document.body.classList.contains("sheet"));
+  else if ((k === "v" || k === "V") && C.versions.length > 1) {
+    const i = C.versions.findIndex(v => v[1] === C.piece);
+    switchTo(C.versions[(i + 1) % C.versions.length][1]);
+  }
+});
+
+/* ---------- sheet view ---------- */
+function buildSheet() {
+  const sheet = $("sheet");
+  F.forEach((f, k) => {
+    const card = document.createElement("div");
+    card.className = "card fcard";
+    const svg = el("svg", {}, card);
+    floor(svg, 0.4);
+    const prev = F[k - 1];
+    if (prev) for (const [id, p] of Object.entries(f.positions)) {
+      const q = prev.positions[id];
+      if (!q) continue;
+      el("line", { x1: q[0], y1: sy(q[1]), x2: p[0], y2: sy(p[1]), stroke: byId[id].color, "stroke-width": 0.03, opacity: 0.45, "stroke-dasharray": "0.1 0.07" }, svg);
+      el("circle", { cx: q[0], cy: sy(q[1]), r: 0.07, fill: byId[id].color, opacity: 0.45 }, svg);
+    }
+    for (const [id, p] of Object.entries(f.positions)) place(dancerShape(svg, byId[id], { static: true }), p[0], p[1], p[2], 1);
+    const h = document.createElement("h3");
+    h.textContent = `${k + 1}. ${f.name}`;
+    const m = document.createElement("p");
+    m.className = "mono";
+    const sk = sectionAt(f.at), where = sk < 0 ? f.label : `${S[sk].name} ${relLabel(f.at)}`;
+    m.textContent = k ? `arrive ${where} · move ${f.move} counts` : `start ${where}`;
+    card.append(h, m);
+    if (f.notes) { const p = document.createElement("p"); p.textContent = f.notes; card.append(p); }
+    for (const [id, cue] of Object.entries(f.cues)) {
+      const p = document.createElement("p");
+      p.innerHTML = "<b></b> ";
+      p.firstChild.textContent = byId[id] ? byId[id].name + ":" : id + ":";
+      p.append(cue);
+      card.append(p);
+    }
+    sheet.appendChild(card);
+  });
+}
+function setView(sheet) {
+  document.body.classList.toggle("sheet", sheet);
+  toggle("viewSheet", sheet);
+  toggle("viewStage", !sheet);
+  if (sheet) stop();
+}
+$("viewStage").onclick = () => setView(false);
+$("viewSheet").onclick = () => setView(true);
+$("print").onclick = () => window.print();
+
+/* ---------- versions ---------- */
+function switchTo(piece) {
+  const opts = new URLSearchParams();
+  opts.set("c", count.toFixed(2));
+  if (focus) opts.set("focus", focus);
+  if (document.body.classList.contains("sheet")) opts.set("sheet", "");
+  location.href = `${piece}.html#${opts}`;
+}
+if (C.versions.length > 1) {
+  const sel = $("version");
+  for (const [name, piece] of C.versions) {
+    const o = document.createElement("option");
+    o.value = piece; o.textContent = name; o.selected = piece === C.piece;
+    sel.appendChild(o);
+  }
+  sel.hidden = false;
+  sel.onchange = () => switchTo(sel.value);
+}
+
+/* ---------- init ---------- */
+document.title = C.title;
+$("title").textContent = C.title;
+$("fcount").textContent = F.length;
+$("meta").title = $("meta").textContent = `${C.dancers.length} dancers · ${tempoRange()} · ${S.length ? S.length + " sections · " : ""}${F.length} formations · ${C.music ? fmtTime(countToTime(C.end)).replace(/\.\d$/, "") : "ends " + C.endLabel}` + (C.notes ? ` · ${C.notes}` : "");
+buildSheet();
+const opts = new URLSearchParams(location.hash.slice(1));
+if (opts.has("sheet")) setView(true);
+if (opts.has("focus") && byId[opts.get("focus")]) setFocus(opts.get("focus"));
+if (opts.has("c") && isFinite(parseFloat(opts.get("c")))) seek(parseFloat(opts.get("c")));
+else if (opts.has("count")) {
+  const m = /^(\d+)(?:\.([1-8])(&)?)?$/.exec(opts.get("count"));
+  if (m) seek((m[1] - 1) * 8 + ((m[2] || 1) - 1) + (m[3] ? 0.5 : 0));
+}
+render();
+centerList(false);
+edgeFades();
+</script>
+</body>
+</html>
