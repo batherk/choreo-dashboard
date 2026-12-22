@@ -111,10 +111,11 @@ body.sheet #sheet{display:grid}
 /* phone: stage on the left, count, notes and play controls on the right, the rest in the menu */
 body.phone{-webkit-tap-highlight-color:transparent}
 body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
-body.phone main{display:block;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+body.phone main{display:block;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
 body.phone.sheet main,body.phone aside{display:none}
-body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid;column-gap:14px;grid-template-columns:minmax(0,1fr) clamp(250px,38vw,380px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"stage now" "stage info" "stage timeline" "stage controls"}
-body.phone .stagewrap{grid-area:stage;margin:0}
+body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid;column-gap:14px;grid-template-columns:minmax(0,1fr) clamp(230px,33vw,330px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"stage now" "stage info" "stage timeline" "stage controls"}
+body.phone .stagewrap{grid-area:stage;margin:0;overflow:hidden}
+body.phone #stage{overflow:visible}
 body.phone .now{grid-area:now;gap:10px;align-items:flex-start;padding:2px 50px 6px 0;min-height:48px}
 body.phone #count{font-size:28px;width:auto;min-width:3ch}
 body.phone .what{display:flex;flex-direction:column;justify-content:center;min-height:42px}
@@ -150,6 +151,9 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
 #menu #dlist{grid-template-columns:1fr 1fr;overflow:visible}
 #menu #dlist li{padding:8px 6px}
 @media (orientation:portrait){
+  body.phone main{padding-left:max(2px,env(safe-area-inset-left));padding-right:max(2px,env(safe-area-inset-right))}
+  body.phone .now,body.phone #rotate,body.phone .info,body.phone #timeline,body.phone .controls{margin-left:4px;margin-right:4px}
+  body.phone .now{padding-right:46px}
   body.phone #player{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"now" "stage" "rotate" "info" "timeline" "controls"}
   body.phone #rotate{display:block;grid-area:rotate;text-align:center;color:var(--faint);font-size:12px;padding:4px 0}
   body.phone .info{max-height:7.5em}
@@ -316,8 +320,9 @@ function offstage(p) {
   return [(p[0] < 0 ? -1 : 1) * (W / 2 + 0.9), p[1], p[2]];
 }
 
-function floor(svg, pad) {
-  svg.setAttribute("viewBox", `${-W / 2 - pad} ${-0.7} ${W + 2 * pad} ${D + 1.5}`);
+function floor(svg, pad, compact) {
+  if (compact) svg.setAttribute("viewBox", `${-W / 2 - 0.42} -0.42 ${W + 0.84} ${D + 0.9}`);
+  else svg.setAttribute("viewBox", `${-W / 2 - pad} ${-0.7} ${W + 2 * pad} ${D + 1.5}`);
   const g = el("g", {}, svg);
   el("rect", { x: -W / 2, y: 0, width: W, height: D, fill: FLOOR, rx: 0.08 }, g);
   for (let x = Math.ceil(-W / 2); x <= W / 2; x++)
@@ -325,9 +330,9 @@ function floor(svg, pad) {
   for (let y = 1; y < D; y++)
     el("line", { x1: -W / 2, y1: y, x2: W / 2, y2: y, stroke: "#30343b", "stroke-width": 0.02 }, g);
   el("line", { x1: -W / 2, y1: D, x2: W / 2, y2: D, stroke: "#ff5d73", "stroke-width": 0.05 }, g);
-  const t = el("text", { x: 0, y: D + 0.55, "text-anchor": "middle", "font-size": 0.3, fill: "#8a8d94", "letter-spacing": 0.08 }, g);
+  const t = el("text", { x: 0, y: compact ? D + 0.38 : D + 0.55, "text-anchor": "middle", "font-size": compact ? 0.24 : 0.3, fill: "#8a8d94", "letter-spacing": 0.08 }, g);
   t.textContent = "AUDIENCE";
-  const b = el("text", { x: 0, y: -0.25, "text-anchor": "middle", "font-size": 0.26, fill: "#5d6068", "letter-spacing": 0.08 }, g);
+  const b = el("text", { x: 0, y: compact ? -0.14 : -0.25, "text-anchor": "middle", "font-size": compact ? 0.2 : 0.26, fill: "#5d6068", "letter-spacing": 0.08 }, g);
   b.textContent = "BACK";
   return g;
 }
@@ -374,7 +379,12 @@ function state(c) {
 
 /* ---------- stage view ---------- */
 const stage = $("stage");
-floor(stage, 1.3);
+let floorG = floor(stage, 1.3);
+function setFloor(compact) {
+  floorG.remove();
+  floorG = floor(stage, 1.3, compact);
+  stage.prepend(floorG);
+}
 const trail = el("g", {}, stage);
 const ghosts = el("g", {}, stage);
 const shapes = {}, ghostShapes = {};
@@ -691,6 +701,7 @@ function setMenu(open) {
 function layout() {
   const phone = phoneMQ.matches;
   document.body.classList.toggle("phone", phone);
+  setFloor(phone);
   for (const m of moved) phone ? $(m.to).appendChild(m.e) : m.mark.after(m.e);
   if (!phone) setMenu(false);
   $("full").hidden = !(phone && document.fullscreenEnabled);
