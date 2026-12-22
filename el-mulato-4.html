@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Choreo</title>
 <style>
 :root{--bg:#0e0f11;--panel:#16171a;--raise:#1f2125;--ink:#eceae6;--muted:#8a8d94;--faint:#5d6068;--line:#2a2c31;--accent:#ff5d73;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
+@supports (height:100dvh){body{height:100dvh}}
 body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums}
 .mono,#count,.stat b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 header{display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
@@ -40,7 +45,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;
 #head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none}
 #timeline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .spacer{flex:1}
-button,select{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
+button,select{touch-action:manipulation;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
 button:hover,select:hover{border-color:var(--faint)}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #play{width:72px;font-weight:600}
@@ -102,6 +107,57 @@ body.sheet #sheet{display:grid}
   #count{font-size:28px}
   .stat.form{display:none}
 }
+#menuBtn,#menu,#rotate{display:none}
+/* phone: stage on the left, count, notes and play controls on the right, the rest in the menu */
+body.phone{-webkit-tap-highlight-color:transparent}
+body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
+body.phone main{display:block;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+body.phone.sheet main,body.phone aside{display:none}
+body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid;column-gap:14px;grid-template-columns:minmax(0,1fr) clamp(250px,38vw,380px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"stage now" "stage info" "stage timeline" "stage controls"}
+body.phone .stagewrap{grid-area:stage;margin:0}
+body.phone .now{grid-area:now;gap:10px;align-items:flex-start;padding:2px 50px 6px 0;min-height:48px}
+body.phone #count{font-size:28px;width:auto;min-width:3ch}
+body.phone .what{display:flex;flex-direction:column;justify-content:center;min-height:42px}
+body.phone #section,body.phone #fname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.phone #section{font-size:14px;line-height:1.25}
+body.phone #fname{font-size:12px;line-height:1.3}
+body.phone .stat{display:none}
+body.phone .stat.form{display:block;width:auto;padding-top:9px}
+body.phone .stat.form small{display:none}
+body.phone .stat b{font-size:13px;color:var(--muted)}
+body.phone .info{grid-area:info;height:auto;min-height:0;overflow-y:auto;margin:8px 0}
+body.phone #notes{display:block;height:auto}
+body.phone #cue{white-space:normal}
+body.phone #timeline{grid-area:timeline;height:30px;margin:0 0 8px}
+body.phone .controls{grid-area:controls;flex-wrap:nowrap;user-select:none;-webkit-user-select:none}
+body.phone .controls button{flex:1;height:46px;font-size:17px}
+body.phone #play{width:auto}
+body.phone .spacer,body.phone #print{display:none}
+body.phone #sheet{padding:58px max(8px,env(safe-area-inset-right)) 12px max(8px,env(safe-area-inset-left))}
+body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.mcol{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+#mleft{overflow:hidden}
+#menu header{display:block;background:none;border:0;padding:2px 50px 0 2px}
+#menu header h1{white-space:normal;font-size:16px}
+#menu .meta{display:block;white-space:normal;margin-top:2px}
+#menu header nav{flex-wrap:wrap;margin-top:10px}
+#menu .extras{display:flex;flex-wrap:wrap;gap:6px}
+#menu button,#menu select{padding:9px 12px;font-size:14px}
+#menu #fcard{flex:1;min-height:0}
+#menu #flist li{height:38px;padding:9px 8px}
+#menu #flist li.sec{height:auto}
+#menu #dcard{flex:none}
+#menu #dlist{grid-template-columns:1fr 1fr;overflow:visible}
+#menu #dlist li{padding:8px 6px}
+@media (orientation:portrait){
+  body.phone #player{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"now" "stage" "rotate" "info" "timeline" "controls"}
+  body.phone #rotate{display:block;grid-area:rotate;text-align:center;color:var(--faint);font-size:12px;padding:4px 0}
+  body.phone .info{max-height:7.5em}
+  body.phone.menu #menu{display:flex;flex-direction:column;overflow-y:auto}
+  body.phone #menu .mcol{overflow:visible;flex:none}
+  body.phone #mleft{order:1}
+  body.phone #menu #flist{max-height:55vh;flex:none}
+}
 @media print{
   :root{--bg:#fff;--panel:#fff;--raise:#f3f1ec;--ink:#1d1b18;--muted:#6f6a62;--faint:#9a948b;--line:#ccc;color-scheme:light}
   html,body{height:auto;overflow:visible;display:block}
@@ -116,6 +172,7 @@ body.sheet #sheet{display:grid}
   <h1 id="title"></h1>
   <span class="meta" id="meta"></span>
   <nav>
+    <button id="full" hidden>Full screen</button>
     <select id="version" title="Switch version (V)" hidden></select>
     <button id="viewStage" class="on">Stage</button>
     <button id="viewSheet">Sheet</button>
@@ -138,12 +195,14 @@ body.sheet #sheet{display:grid}
       <svg id="stage"></svg>
       <div id="warn"></div>
     </div>
+    <div id="rotate">Turn your phone sideways for a bigger stage</div>
     <div id="timeline" tabindex="0" title="Click or drag to move through the piece"><div id="segs"></div><div id="ticks"></div><div id="head"></div></div>
     <div class="controls">
       <button id="prev" title="Previous formation (←)">◀︎</button>
       <button id="play" title="Play / pause (space)">Play</button>
       <button id="next" title="Next formation (→)">▶︎</button>
       <span class="spacer"></span>
+      <span class="extras" id="extras">
       <select id="rate" title="Speed">
         <option value="0.5">50%</option>
         <option value="0.75">75%</option>
@@ -153,6 +212,7 @@ body.sheet #sheet{display:grid}
       <button id="music" title="Play with music">Music</button>
       <button id="metro" title="Count click (M)">Click</button>
       <button id="ghost" class="on" title="Show where everyone goes next (G)">Next spots</button>
+      </span>
     </div>
     <div class="info">
       <div id="notes"></div>
@@ -161,11 +221,13 @@ body.sheet #sheet{display:grid}
   </section>
   <aside>
     <div class="card" id="fcard"><h2>Formations <span id="fcount"></span></h2><ul id="flist"></ul></div>
-    <div class="card"><h2>Dancers</h2><ul id="dlist"></ul></div>
+    <div class="card" id="dcard"><h2>Dancers</h2><ul id="dlist"></ul></div>
     <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · M click · S sheet · V version</div>
   </aside>
 </main>
 <section id="sheet"></section>
+<button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+<div id="menu"><div class="mcol" id="mleft"></div><div class="mcol" id="mright"></div></div>
 <script type="application/json" id="data">{"piece": "el-mulato-4", "versions": [["Bergen Mambo Weekend (5 couples)", "el-mulato"], ["4 couples", "el-mulato-4"]], "title": "El Mulato · 4 couples", "bpm": 152.0, "offset": 0, "sync": [[0, 0.093], [8, 5.468], [16, 10.855], [24, 16.196], [32, 21.525], [40, 26.889], [48, 32.206], [56, 37.976], [64, 43.479], [72, 48.878], [80, 54.311], [88, 59.815], [96, 65.329], [104, 70.879], [112, 76.127], [115, 78.112], [116, 79.956], [117, 80.362], [120, 81.546], [128, 84.565], [136, 87.526], [144, 90.486], [152, 93.47], [160, 96.547], [168, 99.577], [176, 102.584], [184, 105.544], [192, 108.528], [195, 109.643], [196, 109.991], [200, 109.991], [208, 112.371], [216, 114.774], [224, 117.189], [232, 119.581], [240, 121.995], [248, 124.399], [256, 126.802], [264, 129.194], [272, 131.597], [280, 134.012], [288, 136.427], [296, 138.842], [304, 141.291], [312, 143.729], [320, 146.167], [322, 146.771], [323, 147.468], [328, 149.302], [336, 152.297], [344, 155.269], [352, 158.242], [359, 160.935], [360, 161.044], [368, 163.39], [376, 165.746], [384, 168.115], [392, 170.472], [400, 172.84], [408, 175.208], [416, 177.577], [424, 179.945], [432, 182.314], [440, 184.671], [448, 187.027], [456, 189.384], [464, 191.764], [472, 194.144], [480, 196.513], [482, 197.105], [483, 197.618], [496, 197.618], [504, 200.509], [512, 203.481], [520, 206.465], [528, 209.449], [536, 212.398], [544, 215.335], [552, 218.284], [560, 221.268], [563, 222.394]], "end": 568, "endLabel": "72.1", "stage": {"width": 10, "depth": 8}, "dancers": [{"id": "L1", "label": "BAT", "name": "BAT", "color": "#118ab2"}, {"id": "F1", "label": "IB", "name": "IB", "color": "#ef476f"}, {"id": "L2", "label": "AH", "name": "AH", "color": "#06d6a0"}, {"id": "F2", "label": "THM", "name": "THM", "color": "#ffd166"}, {"id": "L4", "label": "OE", "name": "OE", "color": "#83c5be"}, {"id": "F4", "label": "RV", "name": "RV", "color": "#f15bb5"}, {"id": "L5", "label": "PW", "name": "PW", "color": "#9b5de5"}, {"id": "F5", "label": "IT", "name": "IT", "color": "#fee440"}], "formations": [{"name": "Opening", "at": 0, "label": "1.1", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4, 2.6, 0], "L2": [-2, 3.5, 0], "F2": [-2, 2.6, 0], "L4": [2, 3.5, 0], "F4": [2, 2.6, 0], "L5": [4, 3.5, 0], "F5": [4, 2.6, 0]}, "notes": "00:00 Intro. Follows in front of their leads until 00:02. Leads stand still until 00:11.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Walk: left side", "at": 4, "label": "1.5", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4.9, 3.5, 0], "L2": [-2, 3.5, 0], "F2": [-2.9, 3.5, 0], "L4": [2, 3.5, 0], "F4": [1.1, 3.5, 0], "L5": [4, 3.5, 0], "F5": [3.1, 3.5, 0]}, "notes": "00:02 Follows walk up and clockwise round their leads (walking, not heels yet).", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Walk: behind", "at": 6, "label": "1.7", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-4, 4.4, 0], "L2": [-2, 3.5, 0], "F2": [-2, 4.4, 0], "L4": [2, 3.5, 0], "F4": [2, 4.4, 0], "L5": [4, 3.5, 0], "F5": [4, 4.4, 0]}, "notes": "Walking behind the leads.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Heels: right side", "at": 8, "label": "2.1", "move": 2, "positions": {"L1": [-4, 3.5, 0], "F1": [-3.3, 3.5, 0], "L2": [-2, 3.5, 0], "F2": [-1.3, 3.5, 0], "L4": [2, 3.5, 0], "F4": [2.7, 3.5, 0], "L5": [4, 3.5, 0], "F5": [4.7, 3.5, 0]}, "notes": "00:05 Follows reach the leads' right side; the heels choreo starts.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Heels: towards the audience", "at": 14, "label": "2.7", "move": 6, "positions": {"L1": [-4, 3.5, 0], "F1": [-3.3, 2.3, 0], "L2": [-2, 3.5, 0], "F2": [-1.3, 2.3, 0], "L4": [2, 3.5, 0], "F4": [2.7, 2.3, 0], "L5": [4, 3.5, 0], "F5": [4.7, 2.3, 0]}, "notes": "Heels choreo, heading front towards the audience.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Reconnect", "at": 16, "label": "3.1", "move": 2, "positions": {"L1": [-4, 2.3, 90], "F1": [-3.3, 2.3, 270], "L2": [-2, 2.3, 90], "F2": [-1.3, 2.3, 270], "L4": [2, 2.3, 90], "F4": [2.7, 2.3, 270], "L5": [4, 2.3, 90], "F5": [4.7, 2.3, 270]}, "notes": "00:11 Partnerwork 1, very slow cha cha. Leads step forward to meet the follows, leads on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "V", "at": 36, "label": "5.5", "move": 4, "positions": {"L1": [-4.35, 5, 90], "F1": [-3.65, 5, 270], "L2": [-2.35, 3.5, 90], "F2": [-1.65, 3.5, 270], "L4": [1.65, 3.5, 90], "F4": [2.35, 3.5, 270], "L5": [3.65, 5, 90], "F5": [4.35, 5, 270]}, "notes": "Leads stay on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Shines 1: leads right", "at": 64, "label": "9.1", "move": 8, "positions": {"L1": [1, 5.6, 0], "F1": [-4.4, 4, 0], "L2": [1.9, 4.6, 0], "F2": [-3.2, 3.2, 0], "L4": [3.7, 2.6, 0], "F4": [-0.8, 1.6, 0], "L5": [4.6, 1.6, 0], "F5": [0.4, 0.8, 0]}, "notes": "00:36 Shines, pachanga first, in place until 9.1. Leads to the right, follows left and in front.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner RV", "F2": "next partner BAT", "L4": "next partner IT", "F4": "next partner AH", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "Shines 1: block", "at": 84, "label": "11.5", "move": 4, "positions": {"L1": [2.2, 5.6, 0], "F1": [-4.2, 3, 0], "L2": [4, 5.6, 0], "F2": [-3, 2, 0], "L4": [2.2, 2.8, 0], "F4": [-0.2, 2, 0], "L5": [4, 2.8, 0], "F5": [1, 3, 0]}, "notes": "Position change: leads in a block on the right, follows in an arc in front.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner RV", "F2": "next partner BAT", "L4": "next partner IT", "F4": "next partner AH", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "Shines 1: two rows", "at": 104, "label": "14.1", "move": 8, "positions": {"L1": [-4.5, 4.6, 0], "F1": [-4, 2.2, 0], "L2": [2.25, 4.6, 0], "F2": [-2, 2.2, 0], "L4": [-2.25, 4.6, 0], "F4": [2, 2.2, 0], "L5": [4.5, 4.6, 0], "F5": [4, 2.2, 0]}, "notes": "Open out across the stage. Travel to your next partner during eight 9 of the shines.", "cues": {"L1": "next partner THM", "F1": "next partner PW", "L2": "next partner RV", "F2": "next partner BAT", "L4": "next partner IT", "F4": "next partner AH", "L5": "next partner IB", "F5": "next partner OE"}}, {"name": "W", "at": 120, "label": "16.1", "move": 10, "positions": {"L1": [-1.65, 2.5, 270], "F1": [1.65, 2.5, 90], "L2": [-3.65, 4.5, 270], "F2": [-2.35, 2.5, 90], "L4": [0.35, 4.5, 270], "F4": [-4.35, 4.5, 90], "L5": [2.35, 2.5, 270], "F5": [-0.35, 4.5, 90]}, "notes": "01:20 Partnerwork 2, fast cha cha, new partners. Follows start on the left.", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with RV", "F2": "with BAT", "L4": "with IT", "F4": "with AH", "L5": "with IB", "F5": "with OE"}}, {"name": "Diagonal", "at": 140, "label": "18.5", "move": 6, "positions": {"L1": [-1.65, 5, 270], "F1": [3.65, 2, 90], "L2": [-3.65, 6, 270], "F2": [-2.35, 5, 90], "L4": [2.35, 3, 270], "F4": [-4.35, 6, 90], "L5": [4.35, 2, 270], "F5": [1.65, 3, 90]}, "notes": "", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with RV", "F2": "with BAT", "L4": "with IT", "F4": "with AH", "L5": "with IB", "F5": "with OE"}}, {"name": "Follows in front", "at": 160, "label": "21.1", "move": 6, "positions": {"L1": [-2, 2.5, 0], "F1": [2, 1.9, 0], "L2": [-4, 3.3, 0], "F2": [-2, 1.9, 0], "L4": [4, 3.3, 0], "F4": [-4, 2.7, 0], "L5": [2, 2.5, 0], "F5": [4, 2.7, 0]}, "notes": "01:35 End with follows directly in front of the leads.", "cues": {"L1": "with THM", "F1": "with PW", "L2": "with RV", "F2": "with BAT", "L4": "with IT", "F4": "with AH", "L5": "with IB", "F5": "with OE"}}, {"name": "Shines 2: chevrons", "at": 176, "label": "23.1", "move": 8, "positions": {"L1": [-2, 3, 0], "F1": [2, 4.8, 0], "L2": [-4, 4, 0], "F2": [-4, 5.8, 0], "L4": [4, 4, 0], "F4": [-2, 4.8, 0], "L5": [2, 3, 0], "F5": [4, 5.8, 0]}, "notes": "01:35 Shines. New places; travel to your next partner during eight 5 of the shines.", "cues": {"L1": "next partner IT", "F1": "next partner AH", "L2": "next partner IB", "F2": "next partner OE", "L4": "next partner THM", "F4": "next partner PW", "L5": "next partner RV", "F5": "next partner BAT"}}, {"name": "Two lines", "at": 200, "label": "26.1", "move": 13, "positions": {"L1": [0.35, 2.5, 270], "F1": [-2.1, 5, 90], "L2": [-1.4, 5, 270], "F2": [1.4, 5, 90], "L4": [2.1, 5, 270], "F4": [3.15, 2.5, 90], "L5": [3.85, 2.5, 270], "F5": [-0.35, 2.5, 90]}, "notes": "01:50 Partnerwork 3, salsa, new partners. Follows start on the left.", "cues": {"L1": "with IT", "F1": "with AH", "L2": "with IB", "F2": "with OE", "L4": "with THM", "F4": "with PW", "L5": "with RV", "F5": "with BAT"}}, {"name": "Rueda", "at": 248, "label": "32.1", "move": 8, "positions": {"L1": [2.4, 4, 270], "F1": [-1.4, 4, 270], "L2": [-2.4, 4, 90], "F2": [0, 5.4, 180], "L4": [0, 6.4, 360], "F4": [0, 2.6, 0], "L5": [0, 1.6, 180], "F5": [1.4, 4, 90]}, "notes": "Close up into a circle for the substitution.", "cues": {"L1": "with IT", "F1": "with AH", "L2": "with IB", "F2": "with OE", "L4": "with THM", "F4": "with PW", "L5": "with RV", "F5": "with BAT"}}, {"name": "Substitution", "at": 264, "label": "34.1", "move": 6, "positions": {"L1": [2.4, 4, 270], "F1": [0, 2.6, 0], "L2": [-2.4, 4, 90], "F2": [0, 5.4, 180], "L4": [0, 6.4, 360], "F4": [1.4, 4, 90], "L5": [0, 1.6, 180], "F5": [-1.4, 4, 270]}, "notes": "02:08 Every follow moves on to the next lead round the circle.", "cues": {"L1": "with RV", "F1": "with PW", "L2": "with IT", "F2": "with OE", "L4": "with THM", "F4": "with BAT", "L5": "with IB", "F5": "with AH"}}, {"name": "Oval", "at": 296, "label": "38.1", "move": 8, "positions": {"L1": [3.25, 3.8, 270], "F1": [-0.35, 2.3, 90], "L2": [0.35, 5.3, 270], "F2": [-3.25, 3.8, 90], "L4": [-2.55, 3.8, 270], "F4": [2.55, 3.8, 90], "L5": [0.35, 2.3, 270], "F5": [-0.35, 5.3, 90]}, "notes": "Salsa with the new partner, opening out into an oval. Finish with follows on the left.", "cues": {"L1": "with RV", "F1": "with PW", "L2": "with IT", "F2": "with OE", "L4": "with THM", "F4": "with BAT", "L5": "with IB", "F5": "with AH"}}, {"name": "Shines 3: in place", "at": 328, "label": "42.1", "move": 8, "positions": {"L1": [3.25, 3.8, 0], "F1": [-0.35, 2.3, 0], "L2": [0.35, 5.3, 0], "F2": [-3.25, 3.8, 0], "L4": [-2.55, 3.8, 0], "F4": [2.55, 3.8, 0], "L5": [0.35, 2.3, 0], "F5": [-0.35, 5.3, 0]}, "notes": "02:29 Boogaloo shines, follows on the left of the leads. Stay in place.", "cues": {"L1": "next partner IT", "F1": "next partner OE", "L2": "next partner RV", "F2": "next partner PW", "L4": "next partner IB", "F4": "next partner AH", "L5": "next partner THM", "F5": "next partner BAT"}}, {"name": "Shines 3: drift", "at": 344, "label": "44.1", "move": 6, "positions": {"L1": [3.35, 3.8, 0], "F1": [-0.45, 2.3, 0], "L2": [0.45, 5.3, 0], "F2": [-3.35, 3.8, 0], "L4": [-2.45, 3.8, 0], "F4": [2.45, 3.8, 0], "L5": [0.45, 2.3, 0], "F5": [-0.45, 5.3, 0]}, "notes": "Subtle moves only: open a little wider.", "cues": {"L1": "next partner IT", "F1": "next partner OE", "L2": "next partner RV", "F2": "next partner PW", "L4": "next partner IB", "F4": "next partner AH", "L5": "next partner THM", "F5": "next partner BAT"}}, {"name": "New partners", "at": 368, "label": "47.1", "move": 8, "positions": {"L1": [0.25, 5.3, 270], "F1": [-0.45, 2.3, 90], "L2": [3.15, 3.8, 270], "F2": [-3.35, 3.8, 90], "L4": [0.25, 2.3, 270], "F4": [2.45, 3.8, 90], "L5": [-2.65, 3.8, 270], "F5": [-0.45, 5.3, 90]}, "notes": "02:40 One eight at salsa tempo: follows stay, each lead moves one place round the oval to his new partner. 02:41 Partnerwork 4, salsa. Follows start on the left.", "cues": {"L1": "with IT", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with BAT"}}, {"name": "Upside-down W", "at": 400, "label": "51.1", "move": 16, "positions": {"L1": [2.35, 3.6, 270], "F1": [-2.35, 3.6, 90], "L2": [4.35, 2.6, 270], "F2": [-4.35, 2.6, 90], "L4": [-1.65, 3.6, 270], "F4": [3.65, 2.6, 90], "L5": [-3.65, 2.6, 270], "F5": [1.65, 3.6, 90]}, "notes": "", "cues": {"L1": "with IT", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with BAT"}}, {"name": "Line", "at": 440, "label": "56.1", "move": 8, "positions": {"L1": [2.35, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [4.35, 3.5, 270], "F2": [-4.35, 3.5, 90], "L4": [-1.65, 3.5, 270], "F4": [3.65, 3.5, 90], "L5": [-3.65, 3.5, 270], "F5": [1.65, 3.5, 90]}, "notes": "03:02 Salsa continues. A partner switch is possible here but tight; not used.", "cues": {"L1": "with IT", "F1": "with OE", "L2": "with RV", "F2": "with PW", "L4": "with IB", "F4": "with AH", "L5": "with THM", "F5": "with BAT"}}, {"name": "Shines 4: afro / palo circle", "at": 504, "label": "64.1", "move": 22, "positions": {"L1": [-1.98, 5.98, 45], "F1": [-2.8, 4, 90], "L2": [1.98, 5.98, 315], "F2": [0, 6.8, 360], "L4": [1.98, 2.02, 225], "F4": [2.8, 4, 270], "L5": [-1.98, 2.02, 135], "F5": [0, 1.2, 180]}, "notes": "03:17 Shines, afro / palo. Everyone apart; find your first partner, who stands next to you in the circle.", "cues": {"L1": "next partner IB", "F1": "next partner BAT", "L2": "next partner THM", "F2": "next partner AH", "L4": "next partner RV", "F4": "next partner OE", "L5": "next partner IT", "F5": "next partner PW"}}, {"name": "Connect", "at": 512, "label": "65.1", "move": 4, "positions": {"L1": [-2.04, 4.99, 270], "F1": [-2.74, 4.99, 90], "L2": [1.34, 6.39, 270], "F2": [0.64, 6.39, 90], "L4": [2.74, 3.01, 270], "F4": [2.04, 3.01, 90], "L5": [-0.64, 1.61, 270], "F5": [-1.34, 1.61, 90]}, "notes": "03:24 Partners connect where they stand, follows on the left.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Finale V", "at": 524, "label": "66.5", "move": 8, "positions": {"L1": [-4, 5.8, 0], "F1": [-4, 5.2, 0], "L2": [4, 5.8, 0], "F2": [4, 5.2, 0], "L4": [2, 4.3, 0], "F4": [2, 3.7, 0], "L5": [-2, 4.3, 0], "F5": [-2, 3.7, 0]}, "notes": "Follows mostly in front of the leads.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}, {"name": "Final pose", "at": 536, "label": "68.1", "move": 8, "positions": {"L1": [-2.6, 4.5, 0], "F1": [-2.45, 3.9, 0], "L2": [2.6, 4.5, 0], "F2": [2.75, 3.9, 0], "L4": [1.3, 3.9, 0], "F4": [1.45, 3.3, 0], "L5": [-1.3, 3.9, 0], "F5": [-1.15, 3.3, 0]}, "notes": "Follows in front, left leg up, held by the lead; her head to the right of his. Check the ending against the music.", "cues": {"L1": "with IB", "F1": "with BAT", "L2": "with THM", "F2": "with AH", "L4": "with RV", "F4": "with OE", "L5": "with IT", "F5": "with PW"}}], "sections": [{"name": "Beginning", "at": 0}, {"name": "1st cha cha PW (slow)", "at": 16}, {"name": "Musicality shines", "at": 52}, {"name": "2nd cha cha PW (fast)", "at": 120}, {"name": "2nd shines", "at": 160}, {"name": "1st salsa PW", "at": 200}, {"name": "Boogaloo shines", "at": 328}, {"name": "2nd salsa PW", "at": 360}, {"name": "Afro / palo shines", "at": 496}, {"name": "Final PW and pose", "at": 512}], "music": "music/el-mulato.mp3", "notes": "Draft following the section plan in .claude/skills/el-mulato-context."}</script>
 <script>
 "use strict";
@@ -173,6 +235,7 @@ const C = JSON.parse(document.getElementById("data").textContent);
 const F = C.formations, W = C.stage.width, D = C.stage.depth;
 const NS = "http://www.w3.org/2000/svg", R = 0.28, FLOOR = "#22252b";
 const $ = id => document.getElementById(id);
+const TAP = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 const byId = Object.fromEntries(C.dancers.map(d => [d.id, d]));
 const SYNC = C.sync && C.sync.length >= 2 ? C.sync : [[0, C.offset], [8, C.offset + 8 * 60 / C.bpm]];
 function segment(c) {
@@ -270,6 +333,7 @@ function floor(svg, pad) {
 }
 function dancerShape(parent, d, opts = {}) {
   const g = el("g", { cursor: opts.static ? "default" : "pointer" }, parent);
+  if (!opts.static) el("circle", { r: 0.48, fill: "transparent" }, g);
   const marker = el("path", { d: `M ${-0.11} ${R - 0.02} L 0.11 ${R - 0.02} L 0 ${R + 0.16} Z`, fill: d.color }, g);
   el("circle", { r: R, fill: d.color, stroke: "#0e0f11", "stroke-width": 0.03 }, g);
   const t = el("text", { y: 0.1, "text-anchor": "middle", "font-size": d.label.length > 2 ? 0.2 : 0.27, "font-weight": 700, fill: inkFor(d.color), "pointer-events": "none" }, g);
@@ -320,7 +384,7 @@ for (const d of C.dancers) {
 }
 for (const d of C.dancers) {
   shapes[d.id] = dancerShape(stage, d);
-  shapes[d.id].g.addEventListener("click", () => setFocus(d.id));
+  shapes[d.id].g.addEventListener("click", () => { if (!swiped) setFocus(d.id); });
 }
 
 function drawTrail() {
@@ -363,7 +427,7 @@ function render() {
   const shown = F[ci];
   setText("notes", shown.notes || "", true);
   const cue = focus && shown.cues[focus] ? `${byId[focus].name}: ${shown.cues[focus]}` : "";
-  setText("cue", cue || (focus ? `Following ${byId[focus].name}` : "Click a dancer to follow their path"), true);
+  setText("cue", cue || (focus ? `Following ${byId[focus].name}` : `${TAP} a dancer to follow their path`), true);
   $("cue").classList.toggle("hint", !cue);
   if (sk !== curSec) {
     curSec = sk;
@@ -537,6 +601,7 @@ if (C.music) {
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
   const k = e.key;
+  if (k === "Escape" && document.body.classList.contains("menu")) return setMenu(false);
   if (k === " ") { e.preventDefault(); playing ? stop() : play(); }
   else if (k === "ArrowRight") { e.preventDefault(); jump(1); }
   else if (k === "ArrowLeft") { e.preventDefault(); jump(-1); }
@@ -613,12 +678,56 @@ if (C.versions.length > 1) {
   sel.onchange = () => switchTo(sel.value);
 }
 
+/* ---------- phone layout ---------- */
+const phoneMQ = matchMedia("(max-width: 600px), (max-height: 500px)");
+const moved = [[document.querySelector("body > header"), "mright"], [$("extras"), "mright"], [$("dcard"), "mright"], [$("fcard"), "mleft"]]
+  .map(([e, to]) => { const mark = document.createComment(""); e.before(mark); return { e, mark, to }; });
+function setMenu(open) {
+  document.body.classList.toggle("menu", open);
+  $("menuBtn").textContent = open ? "✕" : "☰";
+  $("menuBtn").setAttribute("aria-expanded", open);
+  if (open) { centerList(false); edgeFades(); }
+}
+function layout() {
+  const phone = phoneMQ.matches;
+  document.body.classList.toggle("phone", phone);
+  for (const m of moved) phone ? $(m.to).appendChild(m.e) : m.mark.after(m.e);
+  if (!phone) setMenu(false);
+  $("full").hidden = !(phone && document.fullscreenEnabled);
+  centerList(false);
+  edgeFades();
+}
+phoneMQ.addEventListener("change", layout);
+$("menuBtn").onclick = () => setMenu(!document.body.classList.contains("menu"));
+$("menu").addEventListener("click", e => {
+  if (e.target.closest("#flist li, #dlist li, #viewStage, #viewSheet, #full")) setMenu(false);
+});
+$("full").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen()
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
+    .catch(() => {});
+};
+document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+
+/* swipe the stage sideways to move between formations */
+let swipe = null, swiped = false;
+stage.addEventListener("pointerdown", e => { swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; swiped = false; });
+stage.addEventListener("pointerup", e => {
+  if (!swipe || swipe.id !== e.pointerId) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { swiped = true; jump(dx < 0 ? 1 : -1); }
+});
+stage.addEventListener("pointercancel", () => { swipe = null; });
+
 /* ---------- init ---------- */
 document.title = C.title;
 $("title").textContent = C.title;
 $("fcount").textContent = F.length;
 $("meta").title = $("meta").textContent = `${C.dancers.length} dancers · ${tempoRange()} · ${S.length ? S.length + " sections · " : ""}${F.length} formations · ${C.music ? fmtTime(countToTime(C.end)).replace(/\.\d$/, "") : "ends " + C.endLabel}` + (C.notes ? ` · ${C.notes}` : "");
 buildSheet();
+layout();
 const opts = new URLSearchParams(location.hash.slice(1));
 if (opts.has("sheet")) setView(true);
 if (opts.has("focus") && byId[opts.get("focus")]) setFocus(opts.get("focus"));
