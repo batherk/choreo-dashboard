@@ -1,6 +1,6 @@
-# El Mulato
+# Choreo dashboard
 
-Formation viewer for the El Mulato couples choreo: https://batherk.github.io/el-mulato/
+Formation viewers for our dance choreos: https://batherk.github.io/choreo-dashboard/
 
-Generated: don't edit by hand. It is written by `tools/choreo.py publish` in the
-private choreos repo.
+Generated: don't edit by hand. Pieces are added by `tools/choreo.py publish`
+in the private choreos repo.
