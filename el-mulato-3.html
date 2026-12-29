@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Choreo</title>
+<style>
+:root{--bg:#0e0f11;--panel:#16171a;--raise:#1f2125;--ink:#eceae6;--muted:#8a8d94;--faint:#5d6068;--line:#2a2c31;--accent:#ff5d73;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+@supports (height:100dvh){body{height:100dvh}}
+body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums}
+.mono,#count,.stat b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+header h1{font-size:16px;margin:0;font-weight:650;white-space:nowrap}
+.meta{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+header nav{display:flex;gap:6px;flex:none;margin-left:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:0}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px;font-weight:600;display:flex;justify-content:space-between}
+.card h2 span{text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
+#player{display:flex;flex-direction:column}
+.now{display:flex;align-items:center;gap:16px;flex:none;padding:0 4px 8px;border-bottom:1px solid var(--line)}
+.what{flex:1;min-width:0}
+#count{font-size:38px;font-weight:700;line-height:1;width:5ch;flex:none}
+#section{font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fname{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat{flex:none;width:78px;text-align:right}
+.stat b{display:block;font-size:18px;font-weight:600;line-height:1.15}
+.stat small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stagewrap{flex:1;min-height:0;position:relative;margin:6px 0}
+#stage{overflow:visible;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#warn{position:absolute;top:4px;right:4px;max-width:60%;padding:6px 10px;border-radius:6px;background:#3a1c22;color:var(--accent);font-size:12px}
+#warn:empty{display:none}
+.controls{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap}
+#timeline{position:relative;height:30px;flex:none;margin-bottom:8px;border-radius:6px;background:var(--raise);cursor:pointer;overflow:hidden;touch-action:none;user-select:none}
+.seg{position:absolute;top:0;bottom:0;padding:0 6px;border-right:2px solid var(--panel);font-size:11px;line-height:30px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.done{background:#24262b}
+.seg.cur{background:#4a2730;color:var(--ink);font-weight:600}
+.tick{position:absolute;bottom:0;width:1px;height:5px;background:var(--faint);pointer-events:none}
+#head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent);pointer-events:none}
+#timeline:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+button,select{touch-action:manipulation;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--raise);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover,select:hover{border-color:var(--faint)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#play{width:72px;font-weight:600}
+.info{flex:none;height:calc(3 * 1.45em + 16px);margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--raise);line-height:1.45;overflow:hidden}
+#notes{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.9em}
+#cue{font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cue.hint{font-weight:400;color:var(--faint)}
+aside{display:flex;flex-direction:column;gap:12px;min-height:0}
+#fcard{flex:1;display:flex;flex-direction:column}
+ul{list-style:none;margin:0;padding:0}
+#flist{flex:1;min-height:0;position:relative;overflow-y:auto;scrollbar-width:none;--fade:linear-gradient(#000,#000)}
+#flist.up{--fade:linear-gradient(transparent,#000 14%)}
+#flist.down{--fade:linear-gradient(#000 86%,transparent)}
+#flist.up.down{--fade:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+#flist{-webkit-mask-image:var(--fade);mask-image:var(--fade)}
+#flist::-webkit-scrollbar{display:none}
+#flist li{display:grid;grid-template-columns:2.4ch 4.6ch minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;cursor:pointer;height:30px}
+#flist li > :nth-child(3){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flist li.past{color:var(--muted)}
+#flist li:hover{background:var(--raise)}
+#flist li.cur{background:var(--accent);color:#fff;font-weight:600}
+#flist li.cur .mono{opacity:1}
+#flist li.next{box-shadow:inset 3px 0 0 var(--accent)}
+#flist li.sec{display:block;height:auto;padding:10px 8px 3px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#flist li.sec:first-child{padding-top:2px}
+#flist li.sec:hover{background:none}
+#flist li.sec.cur{background:none;color:var(--accent)}
+#dlist{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+#dlist li{display:flex;gap:7px;padding:4px 6px;border-radius:6px;cursor:pointer;align-items:center;min-width:0}
+#dlist li > :last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#dlist li:hover{background:var(--raise)}
+#dlist li.cur{background:var(--ink);color:var(--bg)}
+.mono{font-size:12px;opacity:.7}
+#with{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}
+#with[hidden]{display:none}
+#with p{margin:0 0 4px;color:var(--muted)}
+#with .row{display:grid;grid-template-columns:11px minmax(0,1fr) auto 3ch;gap:7px;align-items:center;min-height:24px}
+#with .row > :nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#with .row > b{text-align:right}
+#with button{padding:1px 6px;font-size:11px;margin-left:4px}
+#with button.cur{border-color:var(--ink)}
+#light{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}
+#light[hidden]{display:none}
+#light .row{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px;align-items:center;height:22px}
+#light .row > :first-child{color:var(--muted);white-space:nowrap}
+#light .row > b{text-align:right}
+#light .track{position:relative;height:2px;margin:0 6px;background:var(--line)}
+#light .track i{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;opacity:.45}
+#light .track i.me{width:13px;height:13px;margin:-6.5px;opacity:1;box-shadow:0 0 0 2px var(--ink)}
+#light .parts{display:flex;gap:2px;height:14px;grid-column:2/4}
+#light .parts i{flex-basis:0;min-width:3px;border-radius:2px;background:var(--raise);cursor:pointer;overflow:hidden}
+#light .parts i.cur{outline:1px solid var(--ink)}
+#light .parts i::before{content:"";display:block;height:100%;background:var(--me);opacity:var(--v)}
+#light p{margin:4px 0 2px;color:var(--faint);font-size:11px}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.keys{color:var(--faint);font-size:11px;line-height:1.5;padding:0 4px;flex:none}
+#sheet{display:none;flex:1;min-height:0;overflow-y:auto;padding:12px 16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+body.sheet main{display:none}
+body.sheet #sheet{display:grid}
+.fcard h3{margin:8px 0 2px;font-size:15px}
+.fcard p{margin:4px 0;font-size:13px;white-space:pre-wrap}
+.fcard svg{width:100%;height:auto;display:block;border-radius:6px}
+/* not on a phone: the description, when shown, stands to the left of the stage */
+body.beside #player{display:grid;grid-template-columns:clamp(160px,22%,280px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:14px;grid-template-areas:"now now" "info stage" "timeline timeline" "controls controls"}
+body.beside .now{grid-area:now}
+body.beside .stagewrap{grid-area:stage}
+body.beside #timeline{grid-area:timeline}
+body.beside .controls{grid-area:controls}
+body.beside .info{grid-area:info;height:auto;min-height:0;margin:10px 0;overflow-y:auto}
+body.beside #notes{display:block;height:auto;overflow:visible}
+body.beside #cue{white-space:normal;margin-top:10px}
+body.noinfo .info{display:none}
+#grip{display:none}
+/* computer: drag the line to resize the side panel; from 440px it is "wide", with bigger numbers */
+@media (min-width:901px) and (min-height:501px){
+  main{grid-template-columns:minmax(0,1fr) clamp(280px,var(--side,320px),calc(100vw - 500px))}
+  #player{container-type:inline-size}
+  aside{position:relative}
+  #grip{display:block;position:absolute;top:0;bottom:0;left:-12px;width:12px;cursor:col-resize;touch-action:none;outline:none}
+  #grip::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:1px;background:var(--line)}
+  #grip::after{content:"";position:absolute;left:4px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--faint)}
+  #grip:hover::before,#grip:active::before,#grip:focus-visible::before,#grip:hover::after,#grip:active::after,#grip:focus-visible::after{background:var(--accent)}
+  body.wide #fcard{flex:1 1 0;min-height:150px}
+  body.wide #dcard{overflow-y:auto}
+  body.wide #dlist li > :last-child{font-size:15px}
+  body.wide #with,body.wide #light{font-size:14px}
+  body.wide #with .row{min-height:32px;gap:10px}
+  body.wide #with .row > :nth-child(2){font-size:16px}
+  body.wide #with .row > b{font-size:17px}
+  body.wide #with button{padding:3px 10px;font-size:13px;margin-left:6px}
+  body.wide #light .row{grid-template-columns:90px minmax(0,1fr) 56px;height:32px}
+  body.wide #light .row > b{font-size:16px}
+  body.wide #light .track i{width:11px;height:11px;margin:-5.5px}
+  body.wide #light .track i.me{width:18px;height:18px;margin:-9px}
+  body.wide #light .parts{height:22px}
+  body.wide #light p{font-size:13px}
+}
+@container (max-width:600px){
+  .now{gap:10px}
+  .stat.form,.stat:nth-child(4){display:none}
+  #count{font-size:32px}
+}
+@media (max-width:900px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 36vh}
+  aside{flex-direction:row}
+  aside > .card{flex:1;display:flex;flex-direction:column;min-width:0}
+  #dcard{overflow-y:auto}
+  #dlist{grid-template-columns:1fr}
+  .keys,.meta{display:none}
+}
+@media (max-width:600px){
+  header{padding:6px 10px;gap:8px}
+  header h1{font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #print{display:none}
+  main{padding:8px;gap:8px}
+  .now{gap:10px}
+  .stat{width:62px}
+  .stat b{font-size:14px}
+  #flist li{grid-template-columns:4.6ch minmax(0,1fr)}
+  #flist li > :first-child,#flist li > :last-child{display:none}
+  #count{font-size:28px}
+  .stat.form{display:none}
+}
+#menuBtn,#menu,#rotate{display:none}
+/* phone: stage on the left, count, notes and play controls on the right, the rest in the menu */
+body.phone{-webkit-tap-highlight-color:transparent}
+body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
+body.phone main{display:block;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+body.phone.sheet main,body.phone aside{display:none}
+body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid;column-gap:14px;grid-template-columns:minmax(0,1fr) clamp(230px,33vw,330px);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"stage now" "stage info" "stage timeline" "stage controls"}
+body.phone .stagewrap{grid-area:stage;margin:0;overflow:hidden}
+body.phone .now{grid-area:now;gap:10px;align-items:flex-start;padding:2px 50px 6px 0;min-height:48px}
+body.phone #count{font-size:28px;width:auto;min-width:3ch}
+body.phone .what{display:flex;flex-direction:column;justify-content:center;min-height:42px}
+body.phone #section,body.phone #fname{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.phone #section{font-size:14px;line-height:1.25}
+body.phone #fname{font-size:12px;line-height:1.3}
+body.phone .stat{display:none}
+body.phone .stat.form{display:block;width:auto;padding-top:9px}
+body.phone .stat.form small{display:none}
+body.phone .stat b{font-size:13px;color:var(--muted)}
+body.phone .info{grid-area:info;height:auto;min-height:0;overflow-y:auto;margin:8px 0}
+body.phone #notes{display:block;height:auto}
+body.phone #cue{white-space:normal}
+body.phone #timeline{grid-area:timeline;height:30px;margin:0 0 8px}
+body.phone .controls{grid-area:controls;flex-wrap:nowrap;user-select:none;-webkit-user-select:none}
+body.phone .controls button{flex:1;height:46px;font-size:17px}
+body.phone #play{width:auto}
+body.phone .spacer,body.phone #print{display:none}
+body.phone #sheet{padding:58px max(8px,env(safe-area-inset-right)) 12px max(8px,env(safe-area-inset-left))}
+body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.mcol{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+#mleft{overflow:hidden}
+#menu header{display:block;background:none;border:0;padding:2px 50px 0 2px}
+#menu header h1{white-space:normal;font-size:16px}
+#menu .meta{display:block;white-space:normal;margin-top:2px}
+#menu header nav{flex-wrap:wrap;margin-top:10px}
+#menu .extras{display:flex;flex-wrap:wrap;gap:6px}
+#menu button,#menu select{padding:9px 12px;font-size:14px}
+#menu #fcard{flex:1;min-height:0}
+#menu #flist li{height:38px;padding:9px 8px}
+#menu #flist li.sec{height:auto}
+#menu #dcard{flex:none}
+#menu #dlist{grid-template-columns:1fr 1fr;overflow:visible}
+#menu #dlist li{padding:8px 6px}
+@media (orientation:portrait){
+  body.phone main{padding-left:max(2px,env(safe-area-inset-left));padding-right:max(2px,env(safe-area-inset-right))}
+  body.phone .now,body.phone #rotate,body.phone .info,body.phone #timeline,body.phone .controls{margin-left:4px;margin-right:4px}
+  body.phone .now{padding-right:46px}
+  body.phone #player{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;grid-template-areas:"now" "stage" "rotate" "info" "timeline" "controls"}
+  body.phone #rotate{display:block;grid-area:rotate;text-align:center;color:var(--faint);font-size:12px;padding:4px 0}
+  body.phone .info{max-height:7.5em}
+  body.phone.menu #menu{display:flex;flex-direction:column;overflow-y:auto}
+  body.phone #menu .mcol{overflow:visible;flex:none}
+  body.phone #mleft{order:1}
+  body.phone #menu #flist{max-height:55vh;flex:none}
+}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--raise:#f3f1ec;--ink:#1d1b18;--muted:#6f6a62;--faint:#9a948b;--line:#ccc;color-scheme:light}
+  html,body{height:auto;overflow:visible;display:block}
+  header nav,main{display:none}
+  #sheet{display:grid !important;overflow:visible;grid-template-columns:repeat(2,1fr)}
+  .fcard{break-inside:avoid}
+}
+</style>
+</head>
+<body class="noinfo">
+<header>
+  <h1 id="title"></h1>
+  <span class="meta" id="meta"></span>
+  <nav>
+    <button id="full" hidden>Full screen</button>
+    <select id="detail" title="Full or simplified positions (P)">
+      <option value="full">Full positions</option>
+      <option value="simple">Simplified</option>
+    </select>
+    <select id="version" title="Switch version (V)" hidden></select>
+    <button id="viewStage" class="on">Stage</button>
+    <button id="viewSheet">Sheet</button>
+    <button id="print">Print</button>
+  </nav>
+</header>
+<main>
+  <section class="card" id="player">
+    <div class="now">
+      <span id="count" title="Eight and count within this section">1.1</span>
+      <div class="what">
+        <div id="section"></div>
+        <div id="fname"></div>
+      </div>
+      <div class="stat form" title="Formation number"><small>Formation</small><b id="fstate"></b></div>
+      <div class="stat" title="Tempo of this part"><small>Tempo</small><b id="tempo"></b></div>
+      <div class="stat" id="clockStat" title="Time in the music"><small>Music</small><b id="clock"></b></div>
+    </div>
+    <div class="stagewrap">
+      <svg id="stage"></svg>
+      <div id="warn"></div>
+    </div>
+    <div id="rotate">Turn your phone sideways for a bigger stage</div>
+    <div id="timeline" tabindex="0" title="Click or drag to move through the piece"><div id="segs"></div><div id="ticks"></div><div id="head"></div></div>
+    <div class="controls">
+      <button id="prev" title="Previous formation (←)">◀︎</button>
+      <button id="play" title="Play / pause (space)">Play</button>
+      <button id="next" title="Next formation (→)">▶︎</button>
+      <span class="spacer"></span>
+      <span class="extras" id="extras">
+      <select id="rate" title="Speed">
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="0.9">90%</option>
+        <option value="1" selected>100%</option>
+      </select>
+      <button id="music" title="Play with music">Music</button>
+      <button id="rot" class="on" title="Show which way everyone faces and turns (R)">Rotation</button>
+      <button id="ghost" class="on" title="Show where everyone goes next (G)">Next spots</button>
+      <button id="path" title="Show the whole path of the dancer you follow (F)">Full path</button>
+      <button id="desc" title="Show the description of the formation (D)">Description</button>
+      </span>
+    </div>
+    <div class="info">
+      <div id="notes"></div>
+      <div id="cue"></div>
+    </div>
+  </section>
+  <aside>
+    <div id="grip" role="separator" aria-orientation="vertical" aria-label="Side panel width" tabindex="0" title="Drag to resize; double-click to reset"></div>
+    <div class="card" id="fcard"><h2>Formations <span id="fcount"></span></h2><ul id="flist"></ul></div>
+    <div class="card" id="dcard"><h2>Dancers</h2><ul id="dlist"></ul><div id="with" hidden></div><div id="light" hidden></div></div>
+    <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · S sheet · P positions · R rotation · V version · F full path · D description</div>
+  </aside>
+</main>
+<section id="sheet"></section>
+<button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button>
+<div id="menu"><div class="mcol" id="mleft"></div><div class="mcol" id="mright"></div></div>
+<script type="application/json" id="data">{"piece": "el-mulato-3", "versions": [["Main (5 couples)", "el-mulato"], ["Backup (4 couples)", "el-mulato-4"], ["Last Resort (3 couples)", "el-mulato-3"]], "title": "El Mulato · Last Resort (3 couples)", "bpm": 151.7, "offset": 0, "sync": [[0, 0.093], [8, 5.468], [16, 10.855], [24, 16.196], [32, 21.525], [40, 26.889], [48, 32.206], [56, 37.976], [64, 43.479], [72, 48.878], [80, 54.311], [88, 59.815], [96, 65.329], [104, 70.879], [112, 76.127], [117, 79.482], [118, 79.956], [120, 80.757], [126, 83.079], [127, 83.451], [128, 83.451], [136, 86.399], [144, 89.372], [152, 92.355], [160, 95.397], [168, 98.451], [176, 101.446], [184, 104.418], [192, 107.414], [198, 109.643], [199, 109.991], [200, 110.304], [201, 110.606], [208, 110.606], [216, 112.975], [224, 115.378], [232, 117.781], [240, 120.173], [248, 122.588], [256, 125.002], [264, 127.406], [272, 129.797], [280, 132.201], [288, 134.616], [296, 137.03], [304, 139.468], [312, 141.895], [320, 144.333], [328, 146.771], [329, 147.073], [330, 147.468], [333, 148.547], [334, 148.919], [336, 148.919], [344, 151.914], [352, 154.886], [360, 157.858], [367, 160.54], [368, 161.044], [376, 163.39], [384, 165.746], [392, 168.115], [400, 170.472], [408, 172.84], [416, 175.208], [424, 177.577], [432, 179.945], [440, 182.314], [448, 184.671], [456, 187.027], [464, 189.384], [472, 191.764], [480, 194.144], [488, 196.513], [490, 197.105], [491, 197.618], [492, 197.967], [496, 197.967], [504, 200.881], [512, 203.841], [520, 206.825], [528, 209.832], [536, 212.769], [544, 215.707], [552, 218.656], [560, 221.651], [562, 222.394]], "end": 568, "endLabel": "72.1", "stage": {"width": 10, "depth": 8}, "dancers": [{"id": "L1", "label": "AS", "name": "Armand", "first": "Armand", "color": "#118ab2"}, {"id": "F1", "label": "NK", "name": "Nathalie", "first": "Nathalie", "color": "#ef476f"}, {"id": "L2", "label": "AH", "name": "Andreas", "first": "Andreas", "color": "#06d6a0"}, {"id": "F3", "label": "IB", "name": "Ingeborg", "first": "Ingeborg", "color": "#f78c6b"}, {"id": "L4", "label": "OE", "name": "Omar", "first": "Omar", "color": "#83c5be"}, {"id": "F5", "label": "IT", "name": "Ingunn", "first": "Ingunn", "color": "#fee440"}], "formations": [{"name": "Opening", "at": 0, "label": "1.1", "move": 2, "fullMove": 2, "positions": {"L1": [-2, 4.7, 0], "F1": [-2, 4.1, 0], "L2": [0, 3.2, 0], "F3": [0, 2.6, 0], "L4": [2, 4.7, 0], "F5": [2, 4.1, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "00:00 Intro. Follows close in front of their leads, holding hands, until 00:02. Leads stand still until 00:10.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Walk: left side", "at": 4, "label": "1.5", "move": 2, "fullMove": 2, "positions": {"L1": [-2, 4.7, 0], "F1": [-2.65, 4.7, 0], "L2": [0, 3.2, 0], "F3": [-0.65, 3.2, 0], "L4": [2, 4.7, 0], "F5": [1.35, 4.7, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "00:02 Follows walk up and clockwise close round their leads (walking, not heels yet).", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Walk: behind", "at": 6, "label": "1.7", "move": 2, "fullMove": 2, "positions": {"L1": [-2, 4.7, 0], "F1": [-2, 5.35, 0], "L2": [0, 3.2, 0], "F3": [0, 3.85, 0], "L4": [2, 4.7, 0], "F5": [2, 5.35, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Walking close behind the leads.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Heels: right side", "at": 8, "label": "2.1", "move": 2, "fullMove": 2, "positions": {"L1": [-2, 4.7, 0], "F1": [-1.35, 4.7, 0], "L2": [0, 3.2, 0], "F3": [0.65, 3.2, 0], "L4": [2, 4.7, 0], "F5": [2.65, 4.7, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "00:05 Follows reach the leads' right side; the heels choreo starts.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Heels: towards the audience", "at": 15, "label": "2.8", "move": 7, "fullMove": 7, "positions": {"L1": [-2, 4.7, 0], "F1": [-1.65, 3.7, 0], "L2": [0, 3.2, 0], "F3": [0.35, 2.2, 0], "L4": [2, 4.7, 0], "F5": [2.35, 3.7, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Heels choreo, heading front towards the audience.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Side by side", "at": 16, "label": "3.1", "move": 1, "fullMove": 1, "positions": {"L1": [-2.35, 3.7, 90], "F1": [-1.65, 3.7, 270], "L2": [-0.35, 2.2, 90], "F3": [0.35, 2.2, 270], "L4": [1.65, 3.7, 90], "F5": [2.35, 3.7, 270]}, "full": {}, "turns": {}, "detail": false, "notes": "00:10 Leads walk front quickly, starting on 8, and stand next to the follows. Partners face each other.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Switch: follows front", "at": 19.5, "label": "3.4&", "move": 0.5, "fullMove": 0.5, "positions": {"L1": [-2, 3.9, 0], "F1": [-2, 3.3, 180], "L2": [0, 2.4, 0], "F3": [0, 1.8, 180], "L4": [2, 3.9, 0], "F5": [2, 3.3, 180]}, "full": {}, "turns": {}, "detail": false, "notes": "Switch places on 4 & 5, passing with the follow in front.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Switch: follows left", "at": 20, "label": "3.5", "move": 0.5, "fullMove": 0.5, "positions": {"L1": [-1.65, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [0.35, 2, 270], "F3": [-0.35, 2, 90], "L4": [2.35, 3.5, 270], "F5": [1.65, 3.5, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "On 5 the follows are on the left, facing their leads.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Reconnect", "at": 24, "label": "4.1", "move": 2, "fullMove": 2, "positions": {"L1": [-1.65, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [0.35, 2, 270], "F3": [-0.35, 2, 90], "L4": [2.35, 3.5, 270], "F5": [1.65, 3.5, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "00:16 Partnerwork 1, very slow cha cha, in the V. Same places, follows on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "XBL: she passes", "at": 25, "label": "4.2", "move": 1, "fullMove": 1, "positions": {"L1": [-1.75, 4, 324], "F1": [-1.7, 3.4, 18], "L2": [0.25, 2.5, 324], "F3": [0.3, 1.9, 18], "L4": [2.25, 4, 324], "F5": [2.3, 3.4, 18]}, "full": {}, "turns": {"L1": -0.15, "F1": 0.2, "L2": -0.15, "F3": 0.2, "L4": -0.15, "F5": 0.2}, "detail": true, "notes": "Walkthrough: XBL, half outside turn, to an open break.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "XBL: half outside turn", "at": 26, "label": "4.3", "move": 1, "fullMove": 1, "positions": {"L1": [-1.75, 4, 47.73], "F1": [-1.2, 3.5, 227.73], "L2": [0.25, 2.5, 47.73], "F3": [0.8, 2, 227.73], "L4": [2.25, 4, 47.73], "F5": [2.8, 3.5, 227.73]}, "full": {}, "turns": {"F1": 0.417, "F3": 0.417, "F5": 0.417}, "detail": true, "notes": "Walkthrough: XBL, half outside turn, to an open break.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Open break", "at": 29, "label": "4.6", "move": 1, "fullMove": 1, "positions": {"L1": [-1.9, 4.1, 49.4], "F1": [-1.2, 3.5, 229.4], "L2": [0.1, 2.6, 49.4], "F3": [0.8, 2, 229.4], "L4": [2.1, 4.1, 49.4], "F5": [2.8, 3.5, 229.4]}, "full": {}, "turns": {}, "detail": true, "notes": "Walkthrough: XBL, half outside turn, to an open break.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Out of the break", "at": 30, "label": "4.7", "move": 1, "fullMove": 1, "positions": {"L1": [-1.75, 4, 47.73], "F1": [-1.2, 3.5, 227.73], "L2": [0.25, 2.5, 47.73], "F3": [0.8, 2, 227.73], "L4": [2.25, 4, 47.73], "F5": [2.8, 3.5, 227.73]}, "full": {}, "turns": {}, "detail": true, "notes": "Walkthrough: XBL, half outside turn, to an open break.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "RXBL: inside turn starts", "at": 31, "label": "4.8", "move": 0.5, "fullMove": 0.5, "positions": {"L1": [-1.75, 4, 24.44], "F1": [-1.5, 3.45, 83.73], "L2": [0.25, 2.5, 24.44], "F3": [0.5, 1.95, 83.73], "L4": [2.25, 4, 24.44], "F5": [2.5, 3.45, 83.73]}, "full": {}, "turns": {"F1": 0.4, "F3": 0.4, "F5": 0.4}, "detail": true, "notes": "RXBL, 1.5 inside turn on the cha cha steps, 8-&-1, as she passes him.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "RXBL: turning past him", "at": 31.5, "label": "4.8&", "move": 0.5, "fullMove": 0.5, "positions": {"L1": [-1.75, 4, 345.96], "F1": [-1.9, 3.4, 299.73], "L2": [0.25, 2.5, 345.96], "F3": [0.1, 1.9, 299.73], "L4": [2.25, 4, 345.96], "F5": [2.1, 3.4, 299.73]}, "full": {}, "turns": {"F1": 0.4, "F3": 0.4, "F5": 0.4}, "detail": true, "notes": "RXBL, 1.5 inside turn on the cha cha steps, 8-&-1, as she passes him.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "RXBL: 1.5 inside turn done", "at": 32, "label": "5.1", "move": 0.5, "fullMove": 0.5, "positions": {"L1": [-1.75, 4, 309.81], "F1": [-2.35, 3.5, 129.81], "L2": [0.25, 2.5, 309.81], "F3": [-0.35, 2, 129.81], "L4": [2.25, 4, 309.81], "F5": [1.65, 3.5, 129.81]}, "full": {}, "turns": {"F1": 0.472, "F3": 0.472, "F5": 0.472}, "detail": true, "notes": "RXBL, 1.5 inside turn on the cha cha steps, 8-&-1, as she passes him.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "XBL: she turns in", "at": 40, "label": "6.1", "move": 3, "fullMove": 3, "positions": {"L1": [-1.75, 4.05, 317.73], "F1": [-2.25, 3.5, 137.73], "L2": [1.04, 2.5, 331.39], "F3": [0.74, 1.95, 151.39], "L4": [1.46, 4.28, 331.39], "F5": [1.16, 3.73, 151.39]}, "full": {}, "turns": {}, "detail": true, "notes": "XBL, 2.5 inside turn on 1-2-3-4-&-5. Then leads turn right on 5-6-7, and once more on the cha cha steps, 8-&-1.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "XBL: she passes", "at": 41, "label": "6.2", "move": 1, "fullMove": 1, "positions": {"L1": [-2.05, 4.1, 355.24], "F1": [-2.1, 3.5, 353.73], "L2": [1.36, 2.5, 9.46], "F3": [1.46, 1.9, 7.39], "L4": [0.94, 4.12, 9.46], "F5": [1.04, 3.52, 7.39]}, "full": {}, "turns": {"F1": -0.6, "F3": -0.6, "F5": -0.6}, "detail": true, "notes": "XBL, 2.5 inside turn on 1-2-3-4-&-5. Then leads turn right on 5-6-7, and once more on the cha cha steps, 8-&-1.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "XBL: 1.5 inside turn", "at": 42, "label": "6.3", "move": 1, "fullMove": 1, "positions": {"L1": [-2.55, 4, 52.43], "F1": [-1.9, 3.5, 232.43], "L2": [1.55, 2.5, 52.43], "F3": [2.2, 2, 232.43], "L4": [0.35, 3.78, 52.43], "F5": [1, 3.28, 232.43]}, "full": {}, "turns": {"F1": -0.663, "F3": -0.625, "F5": -0.625}, "detail": true, "notes": "XBL, 2.5 inside turn on 1-2-3-4-&-5. Then leads turn right on 5-6-7, and once more on the cha cha steps, 8-&-1.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Angled line", "at": 44, "label": "6.5", "move": 7, "fullMove": 2, "positions": {"L1": [-1.65, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [2.35, 2, 270], "F3": [1.65, 2, 90], "L4": [0.35, 2.75, 270], "F5": [-0.35, 2.75, 90]}, "full": {"L1": [-2.55, 4, 52.43], "F1": [-1.9, 3.5, 232.43], "L2": [1.95, 2.5, 52.43], "F3": [2.6, 2, 232.43], "L4": [-0.05, 3.25, 52.43], "F5": [0.6, 2.75, 232.43]}, "turns": {"F1": -1, "F3": -1, "F5": -1}, "detail": false, "notes": "From the V into a line on an angle, during the follows' 2.5 inside turn. Follows on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Leads turn right", "at": 46, "label": "6.7", "move": 2, "fullMove": 2, "positions": {"L1": [-2.55, 4, 52.43], "F1": [-1.9, 3.5, 232.43], "L2": [1.95, 2.5, 52.43], "F3": [2.6, 2, 232.43], "L4": [-0.05, 3.25, 52.43], "F5": [0.6, 2.75, 232.43]}, "full": {}, "turns": {"L1": 1, "L2": 1, "L4": 1}, "detail": true, "notes": "XBL, 2.5 inside turn on 1-2-3-4-&-5. Then leads turn right on 5-6-7, and once more on the cha cha steps, 8-&-1.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Leads' extra turn, she walks", "at": 48, "label": "7.1", "move": 2, "fullMove": 2, "positions": {"L1": [-2.55, 4, 52.43], "F1": [-1.9, 3.5, 232.43], "L2": [1.95, 2.5, 42.27], "F3": [2.45, 1.95, 232.43], "L4": [-0.05, 3.25, 42.27], "F5": [0.45, 2.7, 232.43]}, "full": {}, "turns": {"L1": 1, "L2": 1.028, "L4": 1.028}, "detail": true, "notes": "RXBL, half outside turn. Leads turn left on the cha cha steps; follows turn right on 5-6-7 and stop on 7.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "RXBL: she passes", "at": 49, "label": "7.2", "move": 1, "fullMove": 1, "positions": {"L1": [-2.1, 4.1, 0], "F1": [-2.1, 3.5, 304.43], "L2": [2.1, 2.5, 4.76], "F3": [2.15, 1.9, 304.43], "L4": [0.1, 3.25, 4.76], "F5": [0.15, 2.65, 304.43]}, "full": {}, "turns": {"F1": -0.2, "F3": -0.2, "F5": -0.2}, "detail": true, "notes": "RXBL, half outside turn. Leads turn left on the cha cha steps; follows turn right on 5-6-7 and stop on 7.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "RXBL: half outside turn", "at": 50, "label": "7.3", "move": 1, "fullMove": 1, "positions": {"L1": [-1.75, 4, 309.81], "F1": [-2.35, 3.5, 129.81], "L2": [2.25, 2.5, 309.81], "F3": [1.65, 2, 129.81], "L4": [0.25, 3.25, 309.81], "F5": [-0.35, 2.75, 129.81]}, "full": {}, "turns": {"F1": -0.515, "F3": -0.515, "F5": -0.515}, "detail": true, "notes": "RXBL, half outside turn. Leads turn left on the cha cha steps; follows turn right on 5-6-7 and stop on 7.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Leads turn left, into line", "at": 52, "label": "7.5", "move": 2, "fullMove": 2, "positions": {"L1": [-1.65, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [2.35, 2, 270], "F3": [1.65, 2, 90], "L4": [0.35, 2.75, 270], "F5": [-0.35, 2.75, 90]}, "full": {}, "turns": {"L1": -0.889, "L2": -0.889, "L4": -0.889}, "detail": true, "notes": "RXBL, half outside turn. Leads turn left on the cha cha steps; follows turn right on 5-6-7 and stop on 7.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Follows turn right", "at": 54, "label": "7.7", "move": 2, "fullMove": 2, "positions": {"L1": [-1.65, 3.5, 270], "F1": [-2.35, 3.5, 90], "L2": [2.35, 2, 270], "F3": [1.65, 2, 90], "L4": [0.35, 2.75, 270], "F5": [-0.35, 2.75, 90]}, "full": {}, "turns": {"F1": 1, "F3": 1, "F5": 1}, "detail": true, "notes": "RXBL, half outside turn. Leads turn left on the cha cha steps; follows turn right on 5-6-7 and stop on 7.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Shines 1: parallel lines", "at": 60, "label": "8.5", "move": 4, "fullMove": 4, "positions": {"L1": [-1.55, 3.9, 0], "F1": [-2.45, 3.1, 0], "L2": [2.45, 2.4, 0], "F3": [1.55, 1.6, 0], "L4": [0.45, 3.15, 0], "F5": [-0.45, 2.35, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "00:38 Shines, pachanga first, side by side with your partner. Follows and leads in two parallel lines on the same angle, back left to front right.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Shines 1: two Ws", "at": 80, "label": "11.1", "move": 8, "fullMove": 8, "positions": {"L1": [-1.55, 5.4, 0], "F1": [-2.45, 2.8, 0], "L2": [2.45, 5.4, 0], "F3": [-0.45, 1.6, 0], "L4": [0.45, 4.2, 0], "F5": [1.55, 2.8, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "On the way to a new partner: two parallel Vs, follows in front, leads behind and seen between them. Hold for one eight.", "cues": {"L1": "next partner Ingeborg", "F1": "next partner Omar", "L2": "next partner Ingunn", "F3": "next partner Armand", "L4": "next partner Nathalie", "F5": "next partner Andreas"}}, {"name": "Shines 1: opposite angle", "at": 96, "label": "13.1", "move": 8, "fullMove": 8, "positions": {"L1": [-1.55, 2.4, 0], "F1": [-0.45, 2.35, 0], "L2": [2.45, 3.9, 0], "F3": [-2.45, 1.6, 0], "L4": [0.45, 3.15, 0], "F5": [1.55, 3.1, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "The lines turn to the opposite angle, front left to back right. Everyone ends next to a new partner.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Angled line, left front", "at": 128, "label": "17.1", "move": 4, "fullMove": 4, "positions": {"L1": [-1.65, 2, 270], "F1": [-0.35, 2.75, 90], "L2": [2.35, 3.5, 270], "F3": [-2.35, 2, 90], "L4": [0.35, 2.75, 270], "F5": [1.65, 3.5, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "01:23 Partnerwork 2, fast cha cha, with the partner from the shines. Start on the angled line, front left to back right, follows on the left.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Level line: on the way", "at": 132, "label": "17.5", "move": 4.0, "fullMove": 4.0, "positions": {"L1": [-0.65, 2.5, 270], "F1": [0.65, 2.88, 90], "L2": [0.35, 3.85, 270], "F3": [-1.35, 2.5, 90], "L4": [1.35, 2.88, 270], "F5": [-0.35, 3.85, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "The first eight of the cha cha goes sideways into a level line: the couple at the back right crosses to the left end behind the others, who move one place to the right.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Level line", "at": 136, "label": "18.1", "move": 4.0, "fullMove": 4.0, "positions": {"L1": [0.35, 3, 270], "F1": [1.65, 3, 90], "L2": [-1.65, 3, 270], "F3": [-0.35, 3, 90], "L4": [2.35, 3, 270], "F5": [-2.35, 3, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "The first eight of the cha cha goes sideways into a level line: the couple at the back right crosses to the left end behind the others, who move one place to the right.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Follows in front", "at": 168, "label": "22.1", "move": 4, "fullMove": 4, "positions": {"L1": [0, 3.3, 0], "F1": [2, 2.7, 0], "L2": [-2, 3.3, 0], "F3": [0, 2.7, 0], "L4": [2, 3.3, 0], "F5": [-2, 2.7, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "01:38 Same places: end with follows directly in front of the leads.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Shines 2: find a new partner", "at": 180, "label": "23.5", "move": 8, "fullMove": 8, "positions": {"L1": [1.14, 3.52, 0], "F1": [-0.3, 1.81, 0], "L2": [-1.77, 3.15, 0], "F3": [-0.04, 2.93, 0], "L4": [1.21, 4.17, 0], "F5": [-0.49, 2.48, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Shines. From 5 of the first eight everyone weaves through the others towards a new partner.", "cues": {"L1": "next partner Ingunn", "F1": "next partner Andreas", "L2": "next partner Nathalie", "F3": "next partner Omar", "L4": "next partner Ingeborg", "F5": "next partner Armand"}}, {"name": "Shines 2: W", "at": 188, "label": "24.5", "move": 8, "fullMove": 8, "positions": {"L1": [2.45, 2.9, 0], "F1": [-2.45, 2.1, 0], "L2": [-1.55, 2.9, 0], "F3": [-0.45, 4.1, 0], "L4": [0.45, 4.9, 0], "F5": [1.55, 2.1, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Arrive with two couples in front and one at the back between them, side by side with your new partner, follows on the left. Stay there for the rest of the shines.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}, {"name": "W, connect", "at": 208, "label": "27.1", "move": 2, "fullMove": 2, "positions": {"L1": [2.35, 2.5, 270], "F1": [-2.35, 2.5, 90], "L2": [-1.65, 2.5, 270], "F3": [-0.35, 4.5, 90], "L4": [0.35, 4.5, 270], "F5": [1.65, 2.5, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "01:51 Partnerwork 3, salsa, with the partner from the shines. Same places, follows start on the left. Stay there until the partner switch at 02:10.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}, {"name": "Pentagon", "at": 280, "label": "36.1", "move": 6, "fullMove": 6, "positions": {"L1": [2.75, 4.6, 270], "F1": [-2.75, 4.6, 90], "L2": [0.35, 2, 270], "F3": [2.05, 4.6, 90], "L4": [-2.05, 4.6, 270], "F5": [-0.35, 2, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "02:10 Quick partner switch from 3 to 1, into a triangle with one couple in front: follows go half a position clockwise, leads half a position counter-clockwise, and meet the next one there. Follows end on the left; stay here until the boogaloo shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Shines 3: in place", "at": 336, "label": "43.1", "move": 6, "fullMove": 6, "positions": {"L1": [2.75, 4.6, 0], "F1": [-2.75, 4.6, 0], "L2": [0.35, 2, 0], "F3": [2.05, 4.6, 0], "L4": [-2.05, 4.6, 0], "F5": [-0.35, 2, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "02:29 Boogaloo shines, follows on the left of the leads. Stay in place.", "cues": {"L1": "next partner Nathalie", "F1": "next partner Armand", "L2": "next partner Ingeborg", "F3": "next partner Andreas", "L4": "next partner Ingunn", "F5": "next partner Omar"}}, {"name": "Shines 3: drift", "at": 352, "label": "45.1", "move": 6, "fullMove": 6, "positions": {"L1": [2.85, 4.6, 0], "F1": [-2.85, 4.6, 0], "L2": [0.45, 2, 0], "F3": [1.95, 4.6, 0], "L4": [-1.95, 4.6, 0], "F5": [-0.45, 2, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Subtle moves only: open a little wider.", "cues": {"L1": "next partner Nathalie", "F1": "next partner Armand", "L2": "next partner Ingeborg", "F3": "next partner Andreas", "L4": "next partner Ingunn", "F5": "next partner Omar"}}, {"name": "New partners", "at": 376, "label": "48.1", "move": 8, "fullMove": 8, "positions": {"L1": [0.35, 5.5, 270], "F1": [-0.35, 5.5, 90], "L2": [2.05, 3.6, 90], "F3": [2.75, 3.6, 270], "L4": [-2.75, 3.6, 90], "F5": [-2.05, 3.6, 270]}, "full": {}, "turns": {}, "detail": false, "notes": "02:41 One eight at salsa tempo: walk to a new partner: one couple meets at the back, two at the sides. 02:43 Partnerwork 4, salsa. The couple about to go front meets with the lead on the right, the couples about to go back with the lead on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: set off", "at": 377, "label": "48.2", "move": 1, "fullMove": 1, "positions": {"L1": [0.3, 5.51, 309.29], "F1": [-0.25, 5.06, 270], "L2": [1.95, 3.55, 105.95], "F3": [2.65, 3.75, 90], "L4": [-2.65, 3.55, 105.95], "F5": [-1.95, 3.75, 90]}, "full": {}, "turns": {"F1": -0.5, "F3": -0.5, "F5": -0.5}, "detail": true, "notes": "2.5 inside turn on 1-2-3-4-&, while the couple travels. Going front: an XBL, she passes him. Going back: she turns ahead of him, and he stays on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: she passes", "at": 378, "label": "48.3", "move": 1, "fullMove": 1, "positions": {"L1": [0.15, 5.25, 350.05], "F1": [0.05, 4.67, 126], "L2": [1.9, 3.5, 124.59], "F3": [2.48, 3.9, 306], "L4": [-2.5, 3.5, 124.59], "F5": [-1.92, 3.9, 306]}, "full": {}, "turns": {"F1": -0.6, "F3": -0.6, "F5": -0.6}, "detail": true, "notes": "2.5 inside turn on 1-2-3-4-&, while the couple travels. Going front: an XBL, she passes him. Going back: she turns ahead of him, and he stays on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: turning", "at": 379, "label": "48.4", "move": 1, "fullMove": 1, "positions": {"L1": [-0.03, 4.86, 30.78], "F1": [0.25, 4.39, 342], "L2": [1.85, 3.5, 138.43], "F3": [2.32, 4.03, 162], "L4": [-2.35, 3.5, 138.43], "F5": [-1.88, 4.03, 162]}, "full": {}, "turns": {"F1": -0.6, "F3": -0.6, "F5": -0.6}, "detail": true, "notes": "2.5 inside turn on 1-2-3-4-&, while the couple travels. Going front: an XBL, she passes him. Going back: she turns ahead of him, and he stays on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: done", "at": 380, "label": "48.5", "move": 1, "fullMove": 1, "positions": {"L1": [-0.2, 4.43, 63.02], "F1": [0.35, 4.15, 243.02], "L2": [1.8, 3.52, 145.41], "F3": [2.2, 4.1, 325.41], "L4": [-2.2, 3.52, 145.41], "F5": [-1.8, 4.1, 325.41]}, "full": {}, "turns": {"F1": -0.725, "F3": -0.454, "F5": -0.454}, "detail": true, "notes": "2.5 inside turn on 1-2-3-4-&, while the couple travels. Going front: an XBL, she passes him. Going back: she turns ahead of him, and he stays on the left.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Arc", "at": 384, "label": "49.1", "move": 8, "fullMove": 4, "positions": {"L1": [-0.35, 2.8, 90], "F1": [0.35, 2.8, 270], "L2": [1.25, 4, 90], "F3": [1.95, 4, 270], "L4": [-1.95, 4, 90], "F5": [-1.25, 4, 270]}, "full": {}, "turns": {}, "detail": false, "notes": "Straight into a tight arc: the couple at the back comes to the front in the middle and the side couples go slightly back. 2.5 inside turn on the way; all leads arrive on the left. Couples keep these places until the partner switch at 02:55.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "She passes in front", "at": 406, "label": "51.7", "move": 2, "fullMove": 2, "positions": {"L1": [0, 3.25, 0], "F1": [0, 2.45, 180], "L2": [1.6, 4.45, 0], "F3": [1.6, 3.65, 180], "L4": [-1.6, 4.45, 0], "F5": [-1.6, 3.65, 180]}, "full": {}, "turns": {}, "detail": true, "notes": "Partners change sides on the spot, she in front.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Arc, leads to the right", "at": 408, "label": "52.1", "move": 4, "fullMove": 2, "positions": {"L1": [0.35, 2.8, 270], "F1": [-0.35, 2.8, 90], "L2": [1.95, 4, 270], "F3": [1.25, 4, 90], "L4": [-1.25, 4, 270], "F5": [-1.95, 4, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "Same places: partners change sides, so that the leads are on the right for the inside turn at 02:55.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: leads step out", "at": 414, "label": "52.7", "move": 1, "fullMove": 1, "positions": {"L1": [0.3, 3.1, 294.78], "F1": [-0.35, 2.8, 114.78], "L2": [1.9, 4.3, 294.78], "F3": [1.25, 4, 114.78], "L4": [-1.3, 4.3, 294.78], "F5": [-1.95, 4, 114.78]}, "full": {}, "turns": {}, "detail": true, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: start", "at": 416, "label": "53.1", "move": 1, "fullMove": 1, "positions": {"L1": [0.25, 3.2, 308.94], "F1": [-0.24, 2.8, 258.78], "L2": [1.62, 4.4, 332.56], "F3": [1.35, 3.88, 258.78], "L4": [-1.35, 4.4, 336.27], "F5": [-1.61, 3.82, 258.78]}, "full": {}, "turns": {"F1": -0.4, "F3": -0.4, "F5": -0.4}, "detail": true, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: leads leave after 2", "at": 417, "label": "53.2", "move": 1, "fullMove": 1, "positions": {"L1": [0.2, 3.3, 327.18], "F1": [-0.12, 2.8, 78.78], "L2": [1.35, 4.5, 9.52], "F3": [1.48, 3.74, 78.78], "L4": [-1.4, 4.5, 12.51], "F5": [-1.2, 3.61, 78.78]}, "full": {}, "turns": {"F1": -0.5, "F3": -0.5, "F5": -0.5}, "detail": true, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Nathalie", "F1": "with Armand", "L2": "with Ingeborg", "F3": "with Andreas", "L4": "with Ingunn", "F5": "with Omar"}}, {"name": "Inside turn: follows in front", "at": 418, "label": "53.3", "move": 4, "fullMove": 1, "positions": {"L1": [0.55, 3.52, 94.09], "F1": [0, 2.8, 0], "L2": [1.08, 4.47, 299.69], "F3": [1.6, 3.6, 0], "L4": [-1.13, 4.29, 37.08], "F5": [-0.8, 3.4, 0]}, "full": {}, "turns": {"F1": -0.781, "F3": -0.781, "F5": -0.781}, "detail": false, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Leads arrive behind", "at": 420, "label": "53.5", "move": 2, "fullMove": 2, "positions": {"L1": [1.13, 4.05, 0], "F1": [0, 2.8, 0], "L2": [0.55, 4.42, 307.12], "F3": [1.6, 3.6, 0], "L4": [-0.59, 3.88, 0], "F5": [-0.8, 3.4, 0]}, "full": {}, "turns": {}, "detail": true, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Check on 6, from behind", "at": 421, "label": "53.6", "move": 3, "fullMove": 1, "positions": {"L1": [1.6, 4.2, 0], "F1": [0, 2.8, 0], "L2": [0.28, 4.39, 312.61], "F3": [1.6, 3.6, 0], "L4": [-0.32, 3.68, 0], "F5": [-0.8, 3.4, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Check on 7", "at": 422, "label": "53.7", "move": 1, "fullMove": 1, "positions": {"L1": [1.6, 4.2, 0], "F1": [0, 2.8, 0], "L2": [0.01, 4.36, 319.98], "F3": [1.6, 3.6, 0], "L4": [-0.32, 3.68, 0], "F5": [-0.8, 3.4, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Left end: the next lead arrives", "at": 428, "label": "54.5", "move": 6, "fullMove": 6, "positions": {"L1": [1.6, 4.2, 0], "F1": [0, 2.8, 0], "L2": [-1.6, 4.2, 0], "F3": [1.6, 3.6, 0], "L4": [-0.32, 3.68, 0], "F5": [-0.8, 3.4, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Switch: new partners", "at": 432, "label": "55.1", "move": 4, "fullMove": 4, "positions": {"L1": [1.6, 4.2, 0], "F1": [0, 2.4, 0], "L2": [-1.6, 4.2, 0], "F3": [1.6, 3.6, 0], "L4": [0, 3, 0], "F5": [-1.6, 3.6, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "02:55 Partner switch. Leads on the right start an inside turn on 1, leave after 2 and check the next follow to the right on (5), 6, 7, directly behind her. The lead on the right end walks behind everyone to the left end; until he is there, the lead from the left end holds both follows on the left. The couples' lines now run back to front: follows stay in front of their leads until the shines.", "cues": {"L1": "with Ingeborg", "F1": "with Omar", "L2": "with Ingunn", "F3": "with Armand", "L4": "with Nathalie", "F5": "with Andreas"}}, {"name": "Shines 4: flat line", "at": 508, "label": "64.5", "move": 12, "fullMove": 12, "positions": {"L1": [0.5, 2.5, 0], "F1": [-2.5, 2.5, 0], "L2": [-1.5, 2.5, 0], "F3": [1.5, 2.5, 0], "L4": [2.5, 2.5, 0], "F5": [-0.5, 2.5, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "03:18 Shines, afro / palo. Come into one flat line in front, everyone apart, next to the partner you finish with; follows on the left of the leads. The line stays to the end.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}, {"name": "Connect", "at": 520, "label": "66.1", "move": 4, "fullMove": 4, "positions": {"L1": [0.35, 2.5, 270], "F1": [-2.35, 2.5, 90], "L2": [-1.65, 2.5, 270], "F3": [1.65, 2.5, 90], "L4": [2.35, 2.5, 270], "F5": [-0.35, 2.5, 90]}, "full": {}, "turns": {}, "detail": false, "notes": "03:27 Step in to your partner on the spot, follows on the left.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}, {"name": "Finale line", "at": 532, "label": "67.5", "move": 8, "fullMove": 8, "positions": {"L1": [0, 2.8, 0], "F1": [-2, 2.2, 0], "L2": [-2, 2.8, 0], "F3": [2, 2.2, 0], "L4": [2, 2.8, 0], "F5": [0, 2.2, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Same places; follows step in front of the leads.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}, {"name": "Final pose", "at": 544, "label": "69.1", "move": 8, "fullMove": 8, "positions": {"L1": [0, 2.8, 0], "F1": [-1.85, 2.2, 0], "L2": [-2, 2.8, 0], "F3": [2.15, 2.2, 0], "L4": [2, 2.8, 0], "F5": [0.15, 2.2, 0]}, "full": {}, "turns": {}, "detail": false, "notes": "Still in the line. Follows in front, left leg up, held by the lead; her head to the right of his. Check the ending against the music.", "cues": {"L1": "with Ingunn", "F1": "with Andreas", "L2": "with Nathalie", "F3": "with Omar", "L4": "with Ingeborg", "F5": "with Armand"}}], "sections": [{"name": "Beginning", "at": 0}, {"name": "1st cha cha PW (slow)", "at": 24}, {"name": "Musicality shines", "at": 56}, {"name": "2nd cha cha PW (fast)", "at": 128}, {"name": "2nd shines", "at": 168}, {"name": "1st salsa PW", "at": 208}, {"name": "Boogaloo shines", "at": 336}, {"name": "2nd salsa PW", "at": 368}, {"name": "Afro / palo shines", "at": 496}, {"name": "Final PW and pose", "at": 520}], "partners": [{"at": 0, "pairs": [["L1", "F1"], ["L2", "F3"], ["L4", "F5"]]}, {"at": 96, "pairs": [["L1", "F3"], ["L2", "F5"], ["L4", "F1"]]}, {"at": 188, "pairs": [["L1", "F5"], ["L2", "F1"], ["L4", "F3"]]}, {"at": 280, "pairs": [["L1", "F3"], ["L2", "F5"], ["L4", "F1"]]}, {"at": 376, "pairs": [["L1", "F1"], ["L2", "F3"], ["L4", "F5"]]}, {"at": 432, "pairs": [["L1", "F3"], ["L2", "F5"], ["L4", "F1"]]}, {"at": 508, "pairs": [["L1", "F5"], ["L2", "F1"], ["L4", "F3"]]}], "music": "music/el-mulato.mp3", "notes": "Draft following the section plan in .claude/skills/el-mulato-context.", "light": {"totals": {"L1": [80.1, 85.4, 26.1], "L2": [136.4, 85.7, 27.0], "L4": [81.9, 121.6, 22.8], "F1": [96.1, 70.8, 27.8], "F3": [108.1, 109.7, 23.9], "F5": [93.8, 116.8, 29.1]}, "parts": [{"L1": [0.0, 0.058, 2.0], "L2": [1.0, 1.0, 2.0], "L4": [0.0, 0.051, 2.0], "F1": [0.0, 0.256, 4.7], "F3": [1.0, 1.0, 4.7], "F5": [0.0, 0.112, 4.7]}, {"L1": [0.0, 0.35, 0.0], "L2": [1.0, 0.613, 2.0], "L4": [0.193, 0.387, 2.1], "F1": [0.0, 0.0, 0.0], "F3": [1.0, 0.748, 2.0], "F5": [0.193, 0.602, 2.1]}, {"L1": [0.399, 0.444, 5.3], "L2": [0.359, 0.0, 5.3], "L4": [0.621, 1.0, 2.9], "F1": [0.199, 0.399, 3.2], "F3": [1.0, 0.398, 4.8], "F5": [0.18, 0.648, 3.2]}, {"L1": [0.598, 0.907, 2.7], "L2": [0.402, 0.379, 4.7], "L4": [0.521, 0.098, 2.5], "F1": [0.521, 0.448, 2.5], "F3": [0.598, 0.803, 2.7], "F5": [0.402, 0.133, 4.7]}, {"L1": [0.727, 0.614, 3.0], "L2": [0.816, 0.174, 1.0], "L4": [0.184, 0.604, 2.6], "F1": [0.816, 0.123, 5.0], "F3": [0.184, 0.877, 1.9], "F5": [0.669, 0.296, 4.0]}, {"L1": [0.564, 0.0, 2.1], "L2": [1.0, 0.634, 2.1], "L4": [0.0, 0.691, 2.4], "F1": [0.564, 0.0, 2.1], "F3": [0.0, 0.691, 2.4], "F5": [1.0, 0.634, 2.1]}, {"L1": [0.0, 0.0, 0.1], "L2": [1.0, 1.0, 0.1], "L4": [0.0, 0.334, 0.1], "F1": [0.0, 0.0, 0.1], "F3": [0.0, 0.334, 0.1], "F5": [1.0, 1.0, 0.1]}, {"L1": [0.31, 0.36, 8.1], "L2": [0.127, 0.224, 7.5], "L4": [0.645, 0.626, 5.0], "F1": [0.873, 0.936, 6.9], "F3": [0.064, 0.059, 3.4], "F5": [0.155, 0.222, 6.0]}, {"L1": [0.252, 0.504, 2.2], "L2": [0.252, 0.252, 1.9], "L4": [0.748, 0.496, 2.7], "F1": [0.748, 0.496, 2.7], "F3": [0.252, 0.252, 1.3], "F5": [0.252, 0.504, 1.7]}, {"L1": [0.5, 1.0, 0.5], "L2": [0.5, 0.088, 0.5], "L4": [0.5, 0.0, 0.5], "F1": [0.5, 0.075, 0.6], "F3": [0.5, 0.088, 0.6], "F5": [0.5, 1.0, 0.6]}]}}</script>
+<script>
+"use strict";
+const C = JSON.parse(document.getElementById("data").textContent);
+/* full: every formation. simplified: without the partnerwork details and turns */
+const FULL = C.formations.map(f => ({ ...f, move: f.fullMove, positions: { ...f.positions, ...f.full } })), SIMPLE = C.formations.filter(f => !f.detail).map(f => ({ ...f, turns: {} }));
+let F = FULL;
+const W = C.stage.width, D = C.stage.depth;
+const NS = "http://www.w3.org/2000/svg", R = 0.28, FLOOR = "#22252b";
+const $ = id => document.getElementById(id);
+const TAP = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
+const byId = Object.fromEntries(C.dancers.map(d => [d.id, d]));
+const SYNC = C.sync && C.sync.length >= 2 ? C.sync : [[0, C.offset], [8, C.offset + 8 * 60 / C.bpm]];
+function segment(c) {
+  let k = 0;
+  while (k < SYNC.length - 2 && c > SYNC[k + 1][0]) k++;
+  return k;
+}
+function countToTime(c) {
+  const k = segment(c), [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t0 + (c - c0) * (t1 - t0) / (c1 - c0);
+}
+function timeToCount(t) {
+  let k = SYNC.length - 2;
+  if (t < SYNC[0][1]) k = 0;
+  else for (let j = 0; j < SYNC.length - 1; j++) if (t < SYNC[j + 1][1]) { k = j; break; }
+  while (k > 0 && SYNC[k + 1][1] === SYNC[k][1]) k--;
+  const [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t1 === t0 ? c1 : c0 + (t - t0) * (c1 - c0) / (t1 - t0);
+}
+function tempoAt(c) {
+  if (!(C.sync && C.sync.length >= 2)) return C.bpm;
+  let k = segment(c);
+  while (k < SYNC.length - 2 && SYNC[k + 1][1] === SYNC[k][1]) k++;
+  const [c0, t0] = SYNC[k], [c1, t1] = SYNC[k + 1];
+  return t1 > t0 ? 60 * (c1 - c0) / (t1 - t0) : C.bpm;
+}
+function tempoRange() {
+  const bpms = [];
+  for (let k = 0; k < SYNC.length - 1; k++)
+    if (SYNC[k + 1][1] > SYNC[k][1] && SYNC[k + 1][0] - SYNC[k][0] >= 4) bpms.push(60 * (SYNC[k + 1][0] - SYNC[k][0]) / (SYNC[k + 1][1] - SYNC[k][1]));
+  if (!bpms.length) return `${C.bpm} bpm`;
+  const lo = Math.round(Math.min(...bpms)), hi = Math.round(Math.max(...bpms));
+  return lo === hi ? `${lo} bpm` : `${lo}–${hi} bpm`;
+}
+const S = C.sections || [];
+function sectionAt(c) {
+  let k = -1;
+  for (let j = 0; j < S.length; j++) if (S[j].at <= c + 1e-9) k = j;
+  return k;
+}
+function relLabel(c) {
+  const k = sectionAt(c);
+  if (k < 0) return label(c);
+  const e = Math.floor(c / 8) - Math.floor(S[k].at / 8) + 1, n = Math.floor(c % 8) + 1;
+  return `${e}.${n}${c - Math.floor(c) >= 0.5 ? "&" : ""}`;
+}
+function fmtTime(t) { return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`; }
+
+let clock = countToTime(0), count = 0, playing = false, rate = 1, last = 0;
+let rotation = true, focus = null, ghost = true, musicOn = false, audio = null;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function label(c) {
+  if (c < 0) return "–";
+  const e = Math.floor(c / 8) + 1, n = Math.floor(c % 8) + 1;
+  return `${e}.${n}${c - Math.floor(c) >= 0.5 ? "&" : ""}`;
+}
+function inkFor(hex) {
+  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  const l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return l > 150 ? "#1d1b18" : "#fff";
+}
+const sy = y => D - y;
+const ease = t => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+function lerpAngle(a, b, t, turns) {
+  if (a == null) return b;
+  if (b == null) return a;
+  // turns: signed whole rotation, + to the dancer's right, which lowers the facing
+  const d = turns != null ? -360 * turns : ((b - a + 540) % 360) - 180;
+  return a + d * t;
+}
+function offstage(p) {
+  return [(p[0] < 0 ? -1 : 1) * (W / 2 + 0.9), p[1], p[2]];
+}
+
+function floor(svg, pad, compact) {
+  if (compact) svg.setAttribute("viewBox", `${-W / 2 - 0.42} -0.42 ${W + 0.84} ${D + 0.9}`);
+  else svg.setAttribute("viewBox", `${-W / 2 - pad} ${-0.7} ${W + 2 * pad} ${D + 1.5}`);
+  const g = el("g", {}, svg);
+  el("rect", { x: -W / 2, y: 0, width: W, height: D, fill: FLOOR, rx: 0.08 }, g);
+  for (let x = Math.ceil(-W / 2); x <= W / 2; x++)
+    el("line", { x1: x, y1: 0, x2: x, y2: D, stroke: x === 0 ? "#4a4f58" : "#30343b", "stroke-width": x === 0 ? 0.035 : 0.02 }, g);
+  for (let y = 1; y < D; y++)
+    el("line", { x1: -W / 2, y1: y, x2: W / 2, y2: y, stroke: "#30343b", "stroke-width": 0.02 }, g);
+  el("line", { x1: -W / 2, y1: D, x2: W / 2, y2: D, stroke: "#ff5d73", "stroke-width": 0.05 }, g);
+  const t = el("text", { x: 0, y: compact ? D + 0.38 : D + 0.55, "text-anchor": "middle", "font-size": compact ? 0.24 : 0.3, fill: "#8a8d94", "letter-spacing": 0.08 }, g);
+  t.textContent = "AUDIENCE";
+  const b = el("text", { x: 0, y: compact ? -0.14 : -0.25, "text-anchor": "middle", "font-size": compact ? 0.2 : 0.26, fill: "#5d6068", "letter-spacing": 0.08 }, g);
+  b.textContent = "BACK";
+  return g;
+}
+function dancerShape(parent, d, opts = {}) {
+  const g = el("g", { cursor: opts.static ? "default" : "pointer" }, parent);
+  if (!opts.static) el("circle", { r: 0.48, fill: "transparent" }, g);
+  const marker = el("path", { d: `M ${-0.11} ${R - 0.02} L 0.11 ${R - 0.02} L 0 ${R + 0.16} Z`, fill: d.color }, g);
+  el("circle", { r: R, fill: d.color, stroke: "#0e0f11", "stroke-width": 0.03 }, g);
+  const t = el("text", { y: 0.1, "text-anchor": "middle", "font-size": d.label.length > 2 ? 0.2 : 0.27, "font-weight": 700, fill: inkFor(d.color), "pointer-events": "none" }, g);
+  t.textContent = d.label;
+  return { g, marker };
+}
+function place(shape, x, y, f, opacity) {
+  shape.g.setAttribute("transform", `translate(${x.toFixed(3)} ${sy(y).toFixed(3)})`);
+  if (!rotation) f = null;
+  shape.marker.style.display = f == null ? "none" : "";
+  if (f != null) shape.marker.setAttribute("transform", `rotate(${(-f).toFixed(1)})`);
+  shape.g.setAttribute("opacity", opacity);
+}
+
+function state(c) {
+  let i = -1;
+  for (let k = 0; k < F.length; k++) if (F[k].at <= c + 1e-9) i = k;
+  const before = i < 0;
+  if (before) i = 0;
+  const cur = F[i], nxt = before ? null : F[i + 1];
+  let t = 0;
+  if (nxt) {
+    const start = nxt.at - nxt.move;
+    if (c > start) t = Math.min(1, (c - start) / nxt.move);
+  }
+  const e = ease(t), pos = {};
+  for (const d of C.dancers) {
+    const a = cur.positions[d.id], b = nxt ? nxt.positions[d.id] : a;
+    if (!a && !b) { pos[d.id] = null; continue; }
+    const pa = a || offstage(b), pb = b || offstage(a);
+    pos[d.id] = {
+      x: lerp(pa[0], pb[0], e), y: lerp(pa[1], pb[1], e),
+      f: lerpAngle(pa[2], pb[2], e, nxt && nxt.turns[d.id]),
+      o: lerp(a ? 1 : 0, b ? 1 : 0, e),
+    };
+  }
+  return { i, t, cur, nxt, pos };
+}
+
+/* ---------- stage view ---------- */
+const stage = $("stage");
+floor(stage, 0, true);
+const trail = el("g", {}, stage);
+const ghosts = el("g", {}, stage);
+const shapes = {}, ghostShapes = {};
+for (const d of C.dancers) {
+  const gs = el("circle", { r: R, fill: "none", stroke: d.color, "stroke-width": 0.04, "stroke-dasharray": "0.08 0.06", opacity: 0.8 }, ghosts);
+  ghostShapes[d.id] = gs;
+}
+for (const d of C.dancers) {
+  shapes[d.id] = dancerShape(stage, d);
+  shapes[d.id].g.addEventListener("click", () => { if (!swiped) setFocus(d.id); });
+}
+
+function drawTrail() {
+  trail.replaceChildren();
+  if (!focus) return;
+  const d = byId[focus], pts = [];
+  F.forEach((f, k) => { const p = f.positions[focus]; if (p) pts.push([p[0], p[1], k + 1]); });
+  if (pts.length > 1)
+    el("polyline", { points: pts.map(p => `${p[0]},${sy(p[1])}`).join(" "), fill: "none", stroke: d.color, "stroke-width": 0.05, "stroke-linejoin": "round", opacity: 0.7 }, trail);
+  for (const p of pts) {
+    el("circle", { cx: p[0], cy: sy(p[1]), r: 0.13, fill: FLOOR, stroke: d.color, "stroke-width": 0.04 }, trail);
+    const t = el("text", { x: p[0], y: sy(p[1]) + 0.06, "text-anchor": "middle", "font-size": 0.15, fill: "#fff" }, trail);
+    t.textContent = p[2];
+  }
+}
+
+function render() {
+  const s = state(count);
+  for (const d of C.dancers) {
+    const p = s.pos[d.id], sh = shapes[d.id];
+    if (!p) { sh.g.setAttribute("opacity", 0); continue; }
+    const dim = focus && focus !== d.id ? 0.25 : 1;
+    place(sh, p.x, p.y, p.f, p.o * dim);
+  }
+  for (const d of C.dancers) {
+    const gs = ghostShapes[d.id], q = s.nxt && s.nxt.positions[d.id];
+    if (!ghost || !q || s.t >= 1) { gs.style.display = "none"; continue; }
+    gs.style.display = "";
+    gs.setAttribute("cx", q[0]); gs.setAttribute("cy", sy(q[1]));
+    gs.setAttribute("opacity", focus && focus !== d.id ? 0.2 : 0.8);
+  }
+  const sk = sectionAt(count);
+  setText("section", sk < 0 ? C.title : S[sk].name, true);
+  setText("count", relLabel(count));
+  setText("tempo", `${Math.round(tempoAt(Math.max(0, count)))} bpm`);
+  if (C.music) setText("clock", fmtTime(Math.max(0, countToTime(Math.max(0, count)))));
+  const moving = s.t > 0 && s.t < 1, ci = s.t >= 1 ? s.i + 1 : s.i;
+  setText("fname", moving ? `${s.cur.name} → ${s.nxt.name} · arrive ${relLabel(s.nxt.at)}` : F[ci].name, true);
+  setText("fstate", `${ci + 1}/${F.length}`);
+  const shown = F[ci];
+  setText("notes", shown.notes || "", true);
+  const cue = focus && shown.cues[focus] ? `${byId[focus].name}: ${shown.cues[focus]}` : "";
+  setText("cue", cue || (focus ? following() : `${TAP} a dancer to follow them`), true);
+  $("cue").classList.toggle("hint", !cue);
+  markWith();
+  if (sk !== curSec) {
+    curSec = sk;
+    segEls.forEach((e, k) => { e.classList.toggle("cur", k === sk); e.classList.toggle("done", k < sk); });
+    secEls.forEach((e, k) => e.classList.toggle("cur", k === sk));
+    partEls.forEach(row => row.forEach((e, k) => e.classList.toggle("cur", k === sk)));
+  }
+  if (ci !== curIdx || moving !== wasMoving) {
+    fEls.forEach((li, k) => {
+      li.classList.toggle("cur", k === ci);
+      li.classList.toggle("past", k < ci);
+      li.classList.toggle("next", moving && k === s.i + 1);
+    });
+    if (ci !== curIdx) { curIdx = ci; centerList(true); }
+    wasMoving = moving;
+  }
+  $("head").style.left = `${100 * Math.max(0, count) / C.end}%`;
+}
+function setText(id, text, withTitle) {
+  const e = $(id);
+  if (e.textContent !== text) { e.textContent = text; if (withTitle) e.title = text; }
+}
+let curIdx = -1, curSec = -2, wasMoving = false;
+function centerList(smooth) {
+  const ul = $("flist"), li = fEls[curIdx];
+  if (!li) return;
+  ul.scrollTo({ top: li.offsetTop - (ul.clientHeight - li.offsetHeight) / 2, behavior: smooth ? "smooth" : "auto" });
+}
+function edgeFades() {
+  const ul = $("flist");
+  ul.classList.toggle("up", ul.scrollTop > 1);
+  ul.classList.toggle("down", ul.scrollTop + ul.clientHeight < ul.scrollHeight - 1);
+}
+$("flist").addEventListener("scroll", edgeFades, { passive: true });
+addEventListener("resize", () => { centerList(false); edgeFades(); });
+
+/* ---------- timeline and side lists ---------- */
+const pct = c => `${100 * c / C.end}%`;
+const segEls = S.map((sec, k) => {
+  const e = document.createElement("div"), stop = k + 1 < S.length ? S[k + 1].at : C.end;
+  e.className = "seg";
+  e.style.left = pct(sec.at);
+  e.style.width = pct(stop - sec.at);
+  e.textContent = e.title = sec.name;
+  $("segs").appendChild(e);
+  return e;
+});
+function buildTicks() {
+  $("ticks").replaceChildren(...F.map(f => {
+    const t = document.createElement("div");
+    t.className = "tick";
+    t.style.left = pct(f.at);
+    return t;
+  }));
+}
+const tl = $("timeline");
+function tlSeek(e) {
+  const r = tl.getBoundingClientRect();
+  seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * C.end);
+}
+tl.addEventListener("pointerdown", e => { tl.setPointerCapture(e.pointerId); tlSeek(e); });
+tl.addEventListener("pointermove", e => { if (tl.hasPointerCapture(e.pointerId)) tlSeek(e); });
+
+const fEls = [], secEls = [];
+function buildList() {
+fEls.length = secEls.length = 0;
+$("flist").replaceChildren();
+F.forEach((f, k) => {
+  for (let j = k ? sectionAt(F[k - 1].at) + 1 : 0; j <= sectionAt(f.at); j++) {
+    const h = document.createElement("li");
+    h.className = "sec";
+    h.textContent = h.title = S[j].name;
+    h.addEventListener("click", () => seek(S[j].at));
+    secEls[j] = h;
+    $("flist").appendChild(h);
+  }
+  const li = document.createElement("li");
+  fEls.push(li);
+  li.innerHTML = `<span class="mono"></span><span class="mono"></span><span></span><span class="mono"></span>`;
+  li.children[0].textContent = k + 1;
+  li.children[1].textContent = relLabel(f.at);
+  li.children[2].textContent = f.name;
+  li.children[2].title = f.name;
+  if (C.music) li.children[3].textContent = fmtTime(Math.max(0, countToTime(f.at))).replace(/\.\d$/, "");
+  li.addEventListener("click", () => seek(f.at));
+  $("flist").appendChild(li);
+});
+}
+for (const d of C.dancers) {
+  const li = document.createElement("li");
+  li.dataset.id = d.id;
+  li.innerHTML = `<span class="sw"></span><span class="mono"></span><span></span>`;
+  li.children[0].style.background = d.color;
+  li.children[1].textContent = d.label;
+  li.children[2].textContent = d.name;
+  li.title = `${d.name} (${d.id})`;
+  li.addEventListener("click", () => setFocus(d.id));
+  $("dlist").appendChild(li);
+}
+/* who the dancer in focus dances with, how many times, and when each time starts */
+let withEls = [];
+function partnerTimes(id) {
+  const times = [], P = C.partners || [];
+  P.forEach((p, k) => {
+    const pair = p.pairs.find(q => q.includes(id));
+    if (!pair) return;
+    const other = pair[pair[0] === id ? 1 : 0], end = k + 1 < P.length ? P[k + 1].at : C.end, prev = times[times.length - 1];
+    if (prev && prev.other === other && prev.end === p.at) prev.end = end;  // still the same partner
+    else times.push({ other, at: p.at, end });
+  });
+  return times;
+}
+function drawWith() {
+  const box = $("with"), times = focus ? partnerTimes(focus) : [], groups = new Map();
+  withEls = [];
+  box.replaceChildren();
+  box.hidden = !times.length;
+  if (!times.length) return;
+  for (const t of times) groups.set(t.other, [...(groups.get(t.other) || []), t]);
+  const head = box.appendChild(document.createElement("p"));
+  head.textContent = "Dances with";
+  for (const [id, list] of [...groups].sort((a, b) => b[1].length - a[1].length)) {
+    const row = box.appendChild(document.createElement("div")), d = byId[id];
+    row.className = "row";
+    row.innerHTML = `<span class="sw"></span><span></span><span></span><b></b>`;
+    row.children[0].style.background = d.color;
+    row.children[1].textContent = row.children[1].title = d.name;
+    row.children[3].textContent = `${list.length}×`;
+    for (const t of list) {
+      const b = row.children[2].appendChild(document.createElement("button")), k = sectionAt(t.at);
+      b.textContent = C.music ? fmtTime(Math.max(0, countToTime(t.at))).replace(/\.\d$/, "") : label(t.at);
+      b.title = `From ${k < 0 ? "" : S[k].name + " "}${relLabel(t.at)}`;
+      b.addEventListener("click", () => { seek(t.at); b.blur(); });
+      withEls.push([b, t]);
+    }
+  }
+  markWith();
+}
+function markWith() {
+  for (const [b, t] of withEls) b.classList.toggle("cur", count >= t.at - 1e-9 && count < t.end);
+}
+/* time in front and in the centre of the dancer in focus; each scale has a dot for everyone */
+let partEls = [];
+function drawLight() {
+  const box = $("light"), L = C.light, mine = L && focus && L.totals[focus];
+  partEls = [];
+  box.replaceChildren();
+  box.hidden = !mine;
+  if (!mine) return;
+  const add = (parent, tag, text, cls) => {
+    const e = parent.appendChild(document.createElement(tag));
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  box.style.setProperty("--me", byId[focus].color);
+  const names = [["In front", "Seconds in front: each counts from 0 (furthest back) to 1 (furthest forward)"],
+    ["Centre", "Seconds towards the centre: each counts from 0 (furthest out) to 1 (closest to the middle)"],
+    ["Moves", "Metres travelled between formations, in straight lines"]];
+  const unit = m => m === 2 ? "m" : "s";
+  names.forEach(([name, title], m) => {
+    const row = add(box, "div", "", "row"), most = Math.max(1, ...Object.values(L.totals).map(t => t[m]));
+    row.title = title;
+    add(row, "span", name);
+    const track = add(row, "div", "", "track");
+    for (const id of [...Object.keys(L.totals).filter(d => d !== focus), focus]) {
+      const dot = add(track, "i", "", id === focus ? "me" : "");
+      dot.style.left = `${100 * L.totals[id][m] / most}%`;
+      dot.style.background = byId[id].color;
+      dot.title = `${byId[id].label}: ${Math.round(L.totals[id][m])} ${unit(m)}`;
+    }
+    add(row, "b", `${Math.round(mine[m])} ${unit(m)}`);
+  });
+  if (S.length < 2) return;
+  add(box, "p", "Part by part, brighter is more");
+  const far = Math.max(1, ...L.parts.flatMap(p => Object.values(p).map(t => t[2])));  // the most anyone moves in one part
+  names.forEach(([name], m) => {
+    const row = add(box, "div", "", "row");
+    add(row, "span", name);
+    const strip = add(row, "div", "", "parts");
+    partEls.push(S.map((s, k) => {
+      const e = add(strip, "i"), got = (L.parts[k][focus] || [0, 0, 0])[m];
+      e.style.flexGrow = countToTime(k + 1 < S.length ? S[k + 1].at : C.end) - countToTime(s.at);
+      e.style.setProperty("--v", m === 2 ? got / far : got);
+      e.title = `${s.name}: ${m === 2 ? `${got} m` : `${Math.round(100 * got)}%`}`;
+      e.classList.toggle("cur", k === curSec);
+      e.addEventListener("click", () => seek(s.at));
+      return e;
+    }));
+  });
+}
+function following() {
+  const t = C.light && C.light.totals[focus];
+  return `Following ${byId[focus].name}` + (t ? ` · ${Math.round(t[0])} s in front, ${Math.round(t[1])} s centre, moves ${Math.round(t[2])} m` : "");
+}
+function setFocus(id) {
+  focus = focus === id ? null : id;
+  document.querySelectorAll("#dlist li").forEach(li => li.classList.toggle("cur", li.dataset.id === focus));
+  drawTrail();
+  drawWith();
+  drawLight();
+  render();
+  centerList(false);
+  edgeFades();
+  if (focus) for (const id of ["light", "with"]) $(id).scrollIntoView({ block: "nearest" });
+}
+
+/* ---------- playback ---------- */
+const useMusic = () => musicOn && audio;
+function seek(c) {
+  count = Math.max(0, Math.min(C.end, c));
+  clock = countToTime(count);
+  if (useMusic()) audio.currentTime = Math.max(0, clock);
+  render();
+}
+function play() {
+  if (count >= C.end - 0.01) seek(0);
+  playing = true;
+  clock = countToTime(count);
+  $("play").textContent = "Pause";
+  if (useMusic()) {
+    audio.playbackRate = rate;
+    audio.currentTime = Math.max(0, countToTime(count));
+    audio.play().catch(() => { musicOn = false; toggle("music", false); $("warn").textContent = "Could not play the music file."; });
+  }
+  last = performance.now();
+  requestAnimationFrame(tick);
+}
+function stop() {
+  playing = false;
+  $("play").textContent = "Play";
+  if (audio) audio.pause();
+}
+function tick(now) {
+  if (!playing) return;
+  if (useMusic() && !audio.paused) count = timeToCount(audio.currentTime);
+  else if (!useMusic()) { clock += (now - last) / 1000 * rate; count = timeToCount(clock); }
+  last = now;
+  if (count >= C.end) { count = C.end; stop(); }
+  render();
+  if (playing) requestAnimationFrame(tick);
+}
+function jump(dir) {
+  if (dir > 0 && count < F[0].at - 0.01) return seek(F[0].at);
+  const s = state(count), ci = s.t >= 1 ? s.i + 1 : s.i, k = ci + dir;
+  seek(k < 0 ? 0 : k >= F.length ? C.end : F[k].at);
+}
+
+$("play").onclick = () => playing ? stop() : play();
+$("prev").onclick = () => jump(-1);
+$("next").onclick = () => jump(1);
+$("rate").onchange = e => { rate = parseFloat(e.target.value); if (audio) audio.playbackRate = rate; };
+function toggle(btn, on) { $(btn).classList.toggle("on", on); $(btn).setAttribute("aria-pressed", on); return on; }
+$("ghost").onclick = () => { ghost = toggle("ghost", !ghost); render(); };
+if (C.music) {
+  audio = new Audio(C.music);
+  audio.preload = "auto";
+  audio.addEventListener("error", () => { $("warn").textContent = `Music not found: ${C.music}`; musicOn = false; toggle("music", false); audio = null; });
+  musicOn = toggle("music", true);
+  $("music").onclick = () => { const was = playing; if (was) stop(); musicOn = toggle("music", !musicOn); if (was) play(); };
+} else {
+  $("clockStat").hidden = true;
+  $("music").disabled = true;
+  $("music").title = "No music in this choreo";
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  const k = e.key;
+  if (k === "Escape" && document.body.classList.contains("menu")) return setMenu(false);
+  if (k === " ") { e.preventDefault(); playing ? stop() : play(); }
+  else if (k === "ArrowRight") { e.preventDefault(); jump(1); }
+  else if (k === "ArrowLeft") { e.preventDefault(); jump(-1); }
+  else if (k === "Home") seek(0);
+  else if (k === "g" || k === "G") $("ghost").click();
+  else if (k === "s" || k === "S") setView(!document.body.classList.contains("sheet"));
+  else if (k === "r" || k === "R") $("rot").click();
+  else if (k === "f" || k === "F") $("path").click();
+  else if (k === "d" || k === "D") $("desc").click();
+  else if (k === "p" || k === "P") setDetail(F === FULL);
+  else if ((k === "v" || k === "V") && C.versions.length > 1) {
+    const i = C.versions.findIndex(v => v[1] === C.piece);
+    switchTo(C.versions[(i + 1) % C.versions.length][1]);
+  }
+});
+
+/* ---------- sheet view ---------- */
+function buildSheet() {
+  const sheet = $("sheet");
+  sheet.replaceChildren();
+  F.forEach((f, k) => {
+    const card = document.createElement("div");
+    card.className = "card fcard";
+    const svg = el("svg", {}, card);
+    floor(svg, 0.4);
+    const prev = F[k - 1];
+    if (prev) for (const [id, p] of Object.entries(f.positions)) {
+      const q = prev.positions[id];
+      if (!q) continue;
+      el("line", { x1: q[0], y1: sy(q[1]), x2: p[0], y2: sy(p[1]), stroke: byId[id].color, "stroke-width": 0.03, opacity: 0.45, "stroke-dasharray": "0.1 0.07" }, svg);
+      el("circle", { cx: q[0], cy: sy(q[1]), r: 0.07, fill: byId[id].color, opacity: 0.45 }, svg);
+    }
+    for (const [id, p] of Object.entries(f.positions)) place(dancerShape(svg, byId[id], { static: true }), p[0], p[1], p[2], 1);
+    const h = document.createElement("h3");
+    h.textContent = `${k + 1}. ${f.name}`;
+    const m = document.createElement("p");
+    m.className = "mono";
+    const sk = sectionAt(f.at), where = sk < 0 ? f.label : `${S[sk].name} ${relLabel(f.at)}`;
+    m.textContent = k ? `arrive ${where} · move ${f.move} counts` : `start ${where}`;
+    card.append(h, m);
+    if (f.notes) { const p = document.createElement("p"); p.textContent = f.notes; card.append(p); }
+    for (const [id, cue] of Object.entries(f.cues)) {
+      const p = document.createElement("p");
+      p.innerHTML = "<b></b> ";
+      p.firstChild.textContent = byId[id] ? byId[id].name + ":" : id + ":";
+      p.append(cue);
+      card.append(p);
+    }
+    sheet.appendChild(card);
+  });
+}
+function setView(sheet) {
+  document.body.classList.toggle("sheet", sheet);
+  toggle("viewSheet", sheet);
+  toggle("viewStage", !sheet);
+  if (sheet) stop();
+}
+$("viewStage").onclick = () => setView(false);
+$("viewSheet").onclick = () => setView(true);
+$("print").onclick = () => window.print();
+
+/* ---------- full or simplified positions ---------- */
+function build() {
+  buildTicks();
+  buildList();
+  buildSheet();
+  $("fcount").textContent = F.length;
+  $("meta").title = $("meta").textContent = `${C.dancers.length} dancers · ${tempoRange()} · ${S.length ? S.length + " sections · " : ""}${F.length} formations · ${C.music ? fmtTime(countToTime(C.end)).replace(/\.\d$/, "") : "ends " + C.endLabel}` + (C.notes ? ` · ${C.notes}` : "");
+  curIdx = -1;
+  curSec = -2;
+}
+function setDetail(simple) {
+  F = simple ? SIMPLE : FULL;
+  $("detail").value = simple ? "simple" : "full";
+  build();
+  drawTrail();
+  render();
+  centerList(false);
+  edgeFades();
+}
+$("rot").onclick = () => { rotation = toggle("rot", !rotation); buildSheet(); render(); };
+$("detail").onchange = e => { setDetail(e.target.value === "simple"); e.target.blur(); };
+
+/* ---------- whole path of the dancer in focus, or only the highlight; remembered between visits ---------- */
+function setPath(on) {
+  trail.style.display = toggle("path", on) ? "" : "none";
+  try { localStorage.setItem("choreo-path", on ? "1" : ""); } catch {}
+}
+$("path").onclick = () => setPath(trail.style.display === "none");
+
+/* ---------- description on or off; remembered between visits ---------- */
+function setDesc(on) {
+  document.body.classList.toggle("noinfo", !toggle("desc", on));
+  try { localStorage.setItem("choreo-desc", on ? "1" : ""); } catch {}
+  placeInfo();
+}
+$("desc").onclick = () => setDesc(document.body.classList.contains("noinfo"));
+
+/* ---------- side panel width: drag the line beside it; remembered between visits ---------- */
+const side = document.querySelector("aside"), grip = $("grip"), SIDE = 320;
+function sideChanged() {
+  if (!grip.offsetParent) return;
+  document.body.classList.toggle("wide", side.offsetWidth >= 440);
+  grip.setAttribute("aria-valuenow", side.offsetWidth);
+  centerList(false);
+  edgeFades();
+}
+function setSide(px) {
+  document.body.style.setProperty("--side", `${Math.round(px)}px`);
+  sideChanged();
+  if (grip.offsetParent) try { localStorage.setItem("choreo-side", side.offsetWidth); } catch {}
+}
+let grab = 0;
+grip.addEventListener("pointerdown", e => {
+  if (e.button) return;
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  grab = e.clientX + side.offsetWidth;
+});
+grip.addEventListener("pointermove", e => { if (grip.hasPointerCapture(e.pointerId)) setSide(grab - e.clientX); });
+grip.addEventListener("dblclick", () => setSide(SIDE));
+grip.addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  e.stopPropagation();
+  setSide(side.offsetWidth + (e.key === "ArrowLeft" ? 20 : -20));
+});
+addEventListener("resize", sideChanged);
+
+/* ---------- versions ---------- */
+function switchTo(piece) {
+  const opts = new URLSearchParams();
+  opts.set("c", count.toFixed(2));
+  if (focus) opts.set("focus", focus);
+  if (F === SIMPLE) opts.set("simple", "");
+  if (!rotation) opts.set("norotation", "");
+  if (!document.body.classList.contains("noinfo")) opts.set("desc", "");
+  if (trail.style.display !== "none") opts.set("path", "");
+  if (document.body.style.getPropertyValue("--side")) opts.set("side", parseInt(document.body.style.getPropertyValue("--side")));
+  if (document.body.classList.contains("sheet")) opts.set("sheet", "");
+  location.href = `${piece}.html#${opts}`;
+}
+if (C.versions.length > 1) {
+  const sel = $("version");
+  for (const [name, piece] of C.versions) {
+    const o = document.createElement("option");
+    o.value = piece; o.textContent = name; o.selected = piece === C.piece;
+    sel.appendChild(o);
+  }
+  sel.hidden = false;
+  sel.onchange = () => switchTo(sel.value);
+}
+
+/* ---------- phone layout ---------- */
+const phoneMQ = matchMedia("(max-width: 600px), (max-height: 500px)");
+const moved = [[document.querySelector("body > header"), "mright"], [$("extras"), "mright"], [$("dcard"), "mright"], [$("fcard"), "mleft"]]
+  .map(([e, to]) => { const mark = document.createComment(""); e.before(mark); return { e, mark, to }; });
+function setMenu(open) {
+  document.body.classList.toggle("menu", open);
+  $("menuBtn").textContent = open ? "✕" : "☰";
+  $("menuBtn").setAttribute("aria-expanded", open);
+  if (open) { centerList(false); edgeFades(); }
+}
+function placeInfo() { document.body.classList.toggle("beside", !phoneMQ.matches && !document.body.classList.contains("noinfo")); }
+function layout() {
+  const phone = phoneMQ.matches;
+  document.body.classList.toggle("phone", phone);
+  placeInfo();
+  for (const m of moved) phone ? $(m.to).appendChild(m.e) : m.mark.after(m.e);
+  if (!phone) setMenu(false);
+  $("full").hidden = !(phone && document.fullscreenEnabled);
+  centerList(false);
+  edgeFades();
+}
+phoneMQ.addEventListener("change", layout);
+$("menuBtn").onclick = () => setMenu(!document.body.classList.contains("menu"));
+$("menu").addEventListener("click", e => {
+  if (e.target.closest("#flist li, #dlist li, #viewStage, #viewSheet, #full")) setMenu(false);
+});
+$("full").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen()
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
+    .catch(() => {});
+};
+document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+
+/* swipe the stage sideways to move between formations */
+let swipe = null, swiped = false;
+stage.addEventListener("pointerdown", e => { swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; swiped = false; });
+stage.addEventListener("pointerup", e => {
+  if (!swipe || swipe.id !== e.pointerId) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { swiped = true; jump(dx < 0 ? 1 : -1); }
+});
+stage.addEventListener("pointercancel", () => { swipe = null; });
+
+/* ---------- init ---------- */
+document.title = C.title;
+$("title").textContent = C.title;
+const opts = new URLSearchParams(location.hash.slice(1));
+if (opts.has("simple")) F = SIMPLE;
+$("detail").value = F === FULL ? "full" : "simple";
+rotation = !opts.has("norotation");
+toggle("rot", rotation);
+build();
+layout();
+let path = opts.has("path");
+try { path = path || !!localStorage.getItem("choreo-path"); } catch {}
+setPath(path);
+let desc = opts.has("desc");
+try { desc = desc || !!localStorage.getItem("choreo-desc"); } catch {}
+setDesc(desc);
+let sideWidth = opts.get("side");
+try { sideWidth = sideWidth || localStorage.getItem("choreo-side"); } catch {}
+if (parseFloat(sideWidth) > 0) setSide(parseFloat(sideWidth));
+/* these are remembered from here on, so a reload must not bring back what the link said */
+if (["path", "desc", "side"].some(k => opts.has(k))) {
+  const rest = new URLSearchParams(opts);
+  for (const k of ["path", "desc", "side"]) rest.delete(k);
+  try { history.replaceState(null, "", `#${rest}`); } catch {}
+}
+setView(opts.has("sheet"));
+toggle("ghost", ghost);
+if (opts.has("focus") && byId[opts.get("focus")]) setFocus(opts.get("focus"));
+if (opts.has("c") && isFinite(parseFloat(opts.get("c")))) seek(parseFloat(opts.get("c")));
+else if (opts.has("count")) {
+  const m = /^(\d+)(?:\.([1-8])(&)?)?$/.exec(opts.get("count"));
+  if (m) seek((m[1] - 1) * 8 + ((m[2] || 1) - 1) + (m[3] ? 0.5 : 0));
+}
+render();
+centerList(false);
+edgeFades();
+</script>
+</body>
+</html>
