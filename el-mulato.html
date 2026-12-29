@@ -175,8 +175,10 @@ body.noinfo .info{display:none}
 }
 #menuBtn,#menu{display:none}
 /* phone: the stage as big as it gets, audience down, with the count, timeline and play controls; the rest is in the menu */
-body.phone{-webkit-tap-highlight-color:transparent}
-body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
+body.phone{--top:calc(max(6px,env(safe-area-inset-top)) + var(--air,0px));-webkit-tap-highlight-color:transparent}
+/* installed on an iPhone, iOS blurs the page a little below the status bar too */
+body.iosapp.port{--air:24px}
+body.phone #menuBtn{display:block;position:fixed;z-index:30;top:var(--top);right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
 body.phone main{display:block;padding:0 max(8px,env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
 body.phone.sheet main,body.phone aside{display:none}
 body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid}
@@ -196,8 +198,8 @@ body.phone .controls{grid-area:controls;flex-wrap:nowrap;user-select:none;-webki
 body.phone .controls button{flex:1;padding:0;font-size:17px}
 body.phone #play{width:auto}
 body.phone .spacer,body.phone #print{display:none}
-body.phone #sheet{padding:58px max(8px,env(safe-area-inset-right)) 12px max(8px,env(safe-area-inset-left))}
-body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+body.phone #sheet{padding:calc(var(--top) + 52px) max(8px,env(safe-area-inset-right)) 12px max(8px,env(safe-area-inset-left))}
+body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,var(--top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .mcol{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
 #mleft{overflow:hidden}
 #menu header{display:block;background:none;border:0;padding:2px 50px 0 2px}
@@ -232,7 +234,7 @@ body.land .seg{line-height:40px}
 /* portrait */
 body.port main{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.port .now,body.port .info,body.port #timeline,body.port .controls{margin-left:8px;margin-right:8px}
-body.port .now{align-items:center;min-height:42px;margin-top:max(6px,env(safe-area-inset-top));padding:0 48px 0 0}
+body.port .now{align-items:center;min-height:42px;margin-top:var(--top);padding:0 48px 0 0}
 body.port #count{font-size:36px}
 body.port #section{font-size:17px}
 body.port #fname{font-size:13px}
@@ -977,6 +979,7 @@ if (C.versions.length > 1) {
 }
 
 /* ---------- phone layout ---------- */
+document.body.classList.toggle("iosapp", navigator.standalone === true);
 const phoneMQ = matchMedia("(max-width: 600px), (max-height: 500px)"), landscapeMQ = matchMedia("(orientation: landscape)");
 function layoutStage() {
   const phone = phoneMQ.matches, land = phone && landscapeMQ.matches;
