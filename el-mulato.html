@@ -281,7 +281,7 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
       <button id="music" title="Play with music">Music</button>
       <button id="rot" class="on" title="Show which way everyone faces and turns (R)">Rotation</button>
       <button id="ghost" class="on" title="Show where everyone goes next (G)">Next spots</button>
-      <button id="path" class="on" title="Show the whole path of the dancer you follow (F)">Full path</button>
+      <button id="path" title="Show the whole path of the dancer you follow (F)">Full path</button>
       <button id="desc" title="Show the description of the formation (D)">Description</button>
       </span>
     </div>
@@ -862,7 +862,7 @@ $("detail").onchange = e => { setDetail(e.target.value === "simple"); e.target.b
 /* ---------- whole path of the dancer in focus, or only the highlight; remembered between visits ---------- */
 function setPath(on) {
   trail.style.display = toggle("path", on) ? "" : "none";
-  try { localStorage.setItem("choreo-nopath", on ? "" : "1"); } catch {}
+  try { localStorage.setItem("choreo-path", on ? "1" : ""); } catch {}
 }
 $("path").onclick = () => setPath(trail.style.display === "none");
 
@@ -913,7 +913,7 @@ function switchTo(piece) {
   if (F === SIMPLE) opts.set("simple", "");
   if (!rotation) opts.set("norotation", "");
   if (!document.body.classList.contains("noinfo")) opts.set("desc", "");
-  if (trail.style.display === "none") opts.set("nopath", "");
+  if (trail.style.display !== "none") opts.set("path", "");
   if (document.body.style.getPropertyValue("--side")) opts.set("side", parseInt(document.body.style.getPropertyValue("--side")));
   if (document.body.classList.contains("sheet")) opts.set("sheet", "");
   location.href = `${piece}.html#${opts}`;
@@ -984,9 +984,9 @@ rotation = !opts.has("norotation");
 toggle("rot", rotation);
 build();
 layout();
-let nopath = opts.has("nopath");
-try { nopath = nopath || !!localStorage.getItem("choreo-nopath"); } catch {}
-setPath(!nopath);
+let path = opts.has("path");
+try { path = path || !!localStorage.getItem("choreo-path"); } catch {}
+setPath(path);
 let desc = opts.has("desc");
 try { desc = desc || !!localStorage.getItem("choreo-desc"); } catch {}
 setDesc(desc);
@@ -994,9 +994,9 @@ let sideWidth = opts.get("side");
 try { sideWidth = sideWidth || localStorage.getItem("choreo-side"); } catch {}
 if (parseFloat(sideWidth) > 0) setSide(parseFloat(sideWidth));
 /* these are remembered from here on, so a reload must not bring back what the link said */
-if (["nopath", "desc", "side"].some(k => opts.has(k))) {
+if (["path", "desc", "side"].some(k => opts.has(k))) {
   const rest = new URLSearchParams(opts);
-  for (const k of ["nopath", "desc", "side"]) rest.delete(k);
+  for (const k of ["path", "desc", "side"]) rest.delete(k);
   try { history.replaceState(null, "", `#${rest}`); } catch {}
 }
 setView(opts.has("sheet"));
