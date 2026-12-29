@@ -239,8 +239,8 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
   <nav>
     <button id="full" hidden>Full screen</button>
     <select id="detail" title="Full or simplified positions (P)">
-      <option value="simple">Simplified</option>
       <option value="full">Full positions</option>
+      <option value="simple">Simplified</option>
     </select>
     <select id="version" title="Switch version (V)" hidden></select>
     <button id="viewStage" class="on">Stage</button>
@@ -279,7 +279,6 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
         <option value="1" selected>100%</option>
       </select>
       <button id="music" title="Play with music">Music</button>
-      <button id="metro" title="Count click (M)">Click</button>
       <button id="rot" class="on" title="Show which way everyone faces and turns (R)">Rotation</button>
       <button id="ghost" class="on" title="Show where everyone goes next (G)">Next spots</button>
       <button id="path" class="on" title="Show the whole path of the dancer you follow (F)">Full path</button>
@@ -295,7 +294,7 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
     <div id="grip" role="separator" aria-orientation="vertical" aria-label="Side panel width" tabindex="0" title="Drag to resize; double-click to reset"></div>
     <div class="card" id="fcard"><h2>Formations <span id="fcount"></span></h2><ul id="flist"></ul></div>
     <div class="card" id="dcard"><h2>Dancers</h2><ul id="dlist"></ul><div id="with" hidden></div><div id="light" hidden></div></div>
-    <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · M click · S sheet · P positions · R rotation · V version · F full path · D description</div>
+    <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · S sheet · P positions · R rotation · V version · F full path · D description</div>
   </aside>
 </main>
 <section id="sheet"></section>
@@ -307,7 +306,7 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
 const C = JSON.parse(document.getElementById("data").textContent);
 /* full: every formation. simplified: without the partnerwork details and turns */
 const FULL = C.formations.map(f => ({ ...f, move: f.fullMove, positions: { ...f.positions, ...f.full } })), SIMPLE = C.formations.filter(f => !f.detail).map(f => ({ ...f, turns: {} }));
-let F = SIMPLE;
+let F = FULL;
 const W = C.stage.width, D = C.stage.depth;
 const NS = "http://www.w3.org/2000/svg", R = 0.28, FLOOR = "#22252b";
 const $ = id => document.getElementById(id);
@@ -360,8 +359,8 @@ function relLabel(c) {
 }
 function fmtTime(t) { return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`; }
 
-let clock = countToTime(0), count = 0, playing = false, rate = 1, last = 0, lastBeat = null;
-let rotation = true, focus = null, ghost = true, metro = false, musicOn = false, audio = null, actx = null;
+let clock = countToTime(0), count = 0, playing = false, rate = 1, last = 0;
+let rotation = true, focus = null, ghost = true, musicOn = false, audio = null;
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
@@ -720,23 +719,13 @@ const useMusic = () => musicOn && audio;
 function seek(c) {
   count = Math.max(0, Math.min(C.end, c));
   clock = countToTime(count);
-  lastBeat = Math.floor(count) - (Number.isInteger(count) ? 1 : 0);
   if (useMusic()) audio.currentTime = Math.max(0, clock);
   render();
 }
-function click(accent) {
-  if (!actx) return;
-  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-  o.frequency.value = accent ? 1500 : 1000;
-  g.gain.setValueAtTime(accent ? 0.35 : 0.2, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-  o.connect(g).connect(actx.destination);
-  o.start(t); o.stop(t + 0.06);
-}
 function play() {
-  if (!actx) { try { actx = new AudioContext(); } catch { actx = null; } }
   if (count >= C.end - 0.01) seek(0);
   playing = true;
+  clock = countToTime(count);
   $("play").textContent = "Pause";
   if (useMusic()) {
     audio.playbackRate = rate;
@@ -757,8 +746,6 @@ function tick(now) {
   else if (!useMusic()) { clock += (now - last) / 1000 * rate; count = timeToCount(clock); }
   last = now;
   if (count >= C.end) { count = C.end; stop(); }
-  const beat = Math.floor(count);
-  if (beat !== lastBeat) { if (metro && beat >= 0 && count < C.end) click(beat % 8 === 0); lastBeat = beat; }
   render();
   if (playing) requestAnimationFrame(tick);
 }
@@ -773,7 +760,6 @@ $("prev").onclick = () => jump(-1);
 $("next").onclick = () => jump(1);
 $("rate").onchange = e => { rate = parseFloat(e.target.value); if (audio) audio.playbackRate = rate; };
 function toggle(btn, on) { $(btn).classList.toggle("on", on); $(btn).setAttribute("aria-pressed", on); return on; }
-$("metro").onclick = () => { metro = toggle("metro", !metro); if (!actx) { try { actx = new AudioContext(); } catch {} } };
 $("ghost").onclick = () => { ghost = toggle("ghost", !ghost); render(); };
 if (C.music) {
   audio = new Audio(C.music);
@@ -795,7 +781,6 @@ document.addEventListener("keydown", e => {
   else if (k === "ArrowLeft") { e.preventDefault(); jump(-1); }
   else if (k === "Home") seek(0);
   else if (k === "g" || k === "G") $("ghost").click();
-  else if (k === "m" || k === "M") $("metro").click();
   else if (k === "s" || k === "S") setView(!document.body.classList.contains("sheet"));
   else if (k === "r" || k === "R") $("rot").click();
   else if (k === "f" || k === "F") $("path").click();
@@ -925,7 +910,7 @@ function switchTo(piece) {
   const opts = new URLSearchParams();
   opts.set("c", count.toFixed(2));
   if (focus) opts.set("focus", focus);
-  if (F === FULL) opts.set("full", "");
+  if (F === SIMPLE) opts.set("simple", "");
   if (!rotation) opts.set("norotation", "");
   if (document.body.classList.contains("noinfo")) opts.set("noinfo", "");
   if (trail.style.display === "none") opts.set("nopath", "");
@@ -993,7 +978,7 @@ stage.addEventListener("pointercancel", () => { swipe = null; });
 document.title = C.title;
 $("title").textContent = C.title;
 const opts = new URLSearchParams(location.hash.slice(1));
-if (opts.has("full")) F = FULL;
+if (opts.has("simple")) F = SIMPLE;
 $("detail").value = F === FULL ? "full" : "simple";
 rotation = !opts.has("norotation");
 toggle("rot", rotation);
@@ -1016,7 +1001,6 @@ if (["nopath", "noinfo", "side"].some(k => opts.has(k))) {
 }
 setView(opts.has("sheet"));
 toggle("ghost", ghost);
-toggle("metro", metro);
 if (opts.has("focus") && byId[opts.get("focus")]) setFocus(opts.get("focus"));
 if (opts.has("c") && isFinite(parseFloat(opts.get("c")))) seek(parseFloat(opts.get("c")));
 else if (opts.has("count")) {
