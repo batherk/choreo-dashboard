@@ -747,7 +747,7 @@ function setFocus(id) {
   render();
   centerList(false);
   edgeFades();
-  if (focus) for (const id of ["light", "with"]) $(id).scrollIntoView({ block: "nearest" });
+  if (focus && !phoneMQ.matches) for (const id of ["light", "with"]) $(id).scrollIntoView({ block: "nearest" });
 }
 
 /* ---------- playback ---------- */
@@ -1010,7 +1010,7 @@ function layout() {
 phoneMQ.addEventListener("change", layout);
 $("menuBtn").onclick = () => setMenu(!document.body.classList.contains("menu"));
 $("menu").addEventListener("click", e => {
-  if (e.target.closest("#flist li, #dlist li, #viewStage, #viewSheet, #full")) setMenu(false);
+  if (e.target.closest("#flist li, #viewStage, #viewSheet, #full")) setMenu(false);
 });
 $("full").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
