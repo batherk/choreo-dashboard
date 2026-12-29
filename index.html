@@ -2,11 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Choreos">
 <title>Choreo dashboard</title>
 <style>
 :root{color-scheme:dark}
-body{margin:0;padding:48px 24px;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0e0f11;color:#eceae6}
+body{margin:0;padding:calc(48px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 48px calc(24px + env(safe-area-inset-left));font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0e0f11;color:#eceae6}
 main{max-width:560px;margin:0 auto}
 h1{font-size:22px;margin:0 0 20px}
 ul{list-style:none;margin:0;padding:0}
@@ -14,6 +22,9 @@ li{border-top:1px solid #2a2c31}
 li:last-child{border-bottom:1px solid #2a2c31}
 a{display:block;padding:14px 4px;color:#eceae6;text-decoration:none}
 a:hover,a:focus-visible{color:#ff5d73}
+#install{margin:28px 4px 0;color:#8a8d94;font-size:14px}
+#install button{font:inherit;padding:10px 16px;border:1px solid #2a2c31;border-radius:6px;background:#1f2125;color:#eceae6;cursor:pointer}
+@media (display-mode:standalone),(display-mode:fullscreen){#install{display:none}}
 </style>
 </head>
 <body>
@@ -24,6 +35,23 @@ a:hover,a:focus-visible{color:#ff5d73}
 <li><a href="el-mulato-3.html">El Mulato · Last Resort (3 couples)</a></li>
 <li><a href="el-mulato.html">El Mulato · Main Plan (5 couples)</a></li>
 </ul>
+<div id="install" hidden></div>
 </main>
+<script>
+/* on a phone, how to install it as an app, without the address bar */
+const box = document.getElementById("install");
+if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) {
+  box.textContent = "For a bigger stage without the address bar: tap Share, then Add to Home Screen.";
+  box.hidden = false;
+}
+addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  const b = document.createElement("button");
+  b.textContent = "Install as an app";
+  b.onclick = () => { e.prompt(); box.hidden = true; };
+  box.replaceChildren(b);
+  box.hidden = false;
+});
+</script>
 </body>
 </html>
