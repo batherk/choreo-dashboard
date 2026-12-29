@@ -175,9 +175,9 @@ body.noinfo .info{display:none}
 }
 #menuBtn,#menu{display:none}
 /* phone: the stage as big as it gets, audience down, with the count, timeline and play controls; the rest is in the menu */
-body.phone{--st:env(safe-area-inset-top);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
-body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,var(--st));right:max(8px,var(--sr));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
-body.phone main{display:block;padding:0 max(8px,var(--sr)) 0 var(--sl)}
+body.phone{-webkit-tap-highlight-color:transparent}
+body.phone #menuBtn{display:block;position:fixed;z-index:30;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:42px;height:42px;padding:0;font-size:20px;line-height:1}
+body.phone main{display:block;padding:0 max(8px,env(safe-area-inset-right)) 0 env(safe-area-inset-left)}
 body.phone.sheet main,body.phone aside{display:none}
 body.phone #player{height:100%;background:none;border:0;border-radius:0;padding:0;display:grid}
 body.phone .stagewrap{grid-area:stage;margin:0;overflow:hidden}
@@ -196,8 +196,8 @@ body.phone .controls{grid-area:controls;flex-wrap:nowrap;user-select:none;-webki
 body.phone .controls button{flex:1;padding:0;font-size:17px}
 body.phone #play{width:auto}
 body.phone .spacer,body.phone #print{display:none}
-body.phone #sheet{padding:58px max(8px,var(--sr)) 12px max(8px,var(--sl))}
-body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,var(--st)) max(8px,var(--sr)) max(10px,var(--sb)) max(8px,var(--sl))}
+body.phone #sheet{padding:58px max(8px,env(safe-area-inset-right)) 12px max(8px,env(safe-area-inset-left))}
+body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:var(--bg);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .mcol{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
 #mleft{overflow:hidden}
 #menu header{display:block;background:none;border:0;padding:2px 50px 0 2px}
@@ -213,7 +213,7 @@ body.phone.menu #menu{display:grid;position:fixed;inset:0;z-index:20;background:
 #menu #dlist{grid-template-columns:1fr 1fr;overflow:visible}
 #menu #dlist li{padding:8px 6px}
 /* landscape: section and formation over the back of the stage; timeline and buttons run up the right edge */
-body.land{--vh:100vh;--strip:128px;--low:max(8px,var(--sb))}
+body.land{--vh:100vh;--strip:128px;--low:max(8px,env(safe-area-inset-bottom))}
 body.land #player{position:relative;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) var(--strip);grid-template-areas:"stage controls"}
 body.land:not(.noinfo) #player{grid-template-columns:minmax(0,calc(var(--vh) * var(--ar))) minmax(130px,1fr) var(--strip);column-gap:10px;grid-template-areas:"stage info controls"}
 body.land .now{grid-area:stage;z-index:1;align-self:start;justify-self:center;width:min(100%,calc(var(--vh) * var(--ar)));padding:5px 14px 0;pointer-events:none;text-shadow:0 0 4px var(--bg)}
@@ -223,19 +223,16 @@ body.land #section,body.land #fname{display:block;white-space:nowrap;margin:0;li
 body.land .stat.form{display:block;width:auto}
 body.land .stat.form small{display:none}
 body.land .stat b{font-size:13px;color:var(--muted)}
-body.land .controls{flex-direction:column-reverse;align-items:stretch;width:72px;justify-self:end;margin:calc(max(6px,var(--st)) + 50px) 0 var(--low)}
+body.land .controls{flex-direction:column-reverse;align-items:stretch;width:72px;justify-self:end;margin:calc(max(6px,env(safe-area-inset-top)) + 50px) 0 var(--low)}
 body.land #menuBtn{width:72px}
 body.land.menu #menuBtn{width:42px}
-body.land #timeline{position:absolute;left:calc(100% - 120px);top:calc(100% - var(--low));width:calc(var(--vh) - var(--low) - max(6px,var(--st)));height:40px;transform-origin:0 0;transform:rotate(-90deg)}
+body.land #timeline{position:absolute;left:calc(100% - 120px);top:calc(100% - var(--low));width:calc(var(--vh) - var(--low) - max(6px,env(safe-area-inset-top)));height:40px;transform-origin:0 0;transform:rotate(-90deg)}
 body.land .seg{line-height:40px}
 @supports (height:100dvh){body.land{--vh:100dvh}}
-/* portrait, sideways: the landscape layout turned a quarter, for a phone held sideways with its rotation locked */
-body.side{--vh:100vw;--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top);position:absolute;top:0;left:100vw;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
-@supports (height:100dvh){body.side{width:100dvh}}
-/* portrait, upright */
-body.port main{padding:0 var(--sr) 0 var(--sl)}
+/* portrait */
+body.port main{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.port .now,body.port .info,body.port #timeline,body.port .controls{margin-left:8px;margin-right:8px}
-body.port .now{align-items:center;min-height:42px;margin-top:max(6px,var(--st));padding:0 48px 0 0}
+body.port .now{align-items:center;min-height:42px;margin-top:max(6px,env(safe-area-inset-top));padding:0 48px 0 0}
 body.port #count{font-size:36px}
 body.port #section{font-size:17px}
 body.port #fname{font-size:13px}
@@ -244,7 +241,7 @@ body.port #player{grid-template-columns:minmax(0,1fr);grid-template-rows:auto mi
 body.port .info{max-height:7.5em}
 body.port #timeline{height:40px;margin-top:6px;margin-bottom:8px}
 body.port .seg{line-height:40px}
-body.port .controls{margin-bottom:max(8px,var(--sb))}
+body.port .controls{margin-bottom:max(8px,env(safe-area-inset-bottom))}
 body.port .controls button{height:56px}
 body.port.menu #menu{display:flex;flex-direction:column;overflow-y:auto}
 body.port #menu .mcol{overflow:visible;flex:none}
@@ -252,7 +249,7 @@ body.port #mleft{order:1}
 body.port #menu #flist{max-height:55vh;flex:none}
 @media print{
   :root{--bg:#fff;--panel:#fff;--raise:#f3f1ec;--ink:#1d1b18;--muted:#6f6a62;--faint:#9a948b;--line:#ccc;color-scheme:light}
-  html,body,body.side{height:auto;width:auto;overflow:visible;display:block;position:static;transform:none}
+  html,body{height:auto;overflow:visible;display:block}
   header nav,main{display:none}
   #sheet{display:grid !important;overflow:visible;grid-template-columns:repeat(2,1fr)}
   .fcard{break-inside:avoid}
@@ -266,7 +263,6 @@ body.port #menu #flist{max-height:55vh;flex:none}
   <nav>
     <button id="home" title="Back to the list of choreos" hidden>All choreos</button>
     <button id="full" hidden>Full screen</button>
-    <button id="turn" title="For a phone held sideways with its rotation locked" hidden>Sideways</button>
     <select id="detail" title="Full or simplified positions (P)">
       <option value="full">Full positions</option>
       <option value="simple">Simplified</option>
@@ -982,22 +978,14 @@ if (C.versions.length > 1) {
 
 /* ---------- phone layout ---------- */
 const phoneMQ = matchMedia("(max-width: 600px), (max-height: 500px)"), landscapeMQ = matchMedia("(orientation: landscape)");
-let sideways = true;
-try { sideways = localStorage.getItem("choreo-turn") !== "0"; } catch {}
 function layoutStage() {
-  const phone = phoneMQ.matches, side = phone && !landscapeMQ.matches && sideways, land = phone && (landscapeMQ.matches || side);
-  for (const [name, on] of [["side", side], ["land", land], ["port", phone && !land]]) document.body.classList.toggle(name, on);
-  $("turn").hidden = !phone || landscapeMQ.matches;
-  toggle("turn", sideways);
+  const phone = phoneMQ.matches, land = phone && landscapeMQ.matches;
+  document.body.classList.toggle("land", land);
+  document.body.classList.toggle("port", phone && !land);
   frameStage(phone, land);
   centerList(false);
   edgeFades();
 }
-$("turn").onclick = () => {
-  sideways = !sideways;
-  try { localStorage.setItem("choreo-turn", sideways ? "1" : "0"); } catch {}
-  layoutStage();
-};
 landscapeMQ.addEventListener("change", layoutStage);
 const moved = [[document.querySelector("body > header"), "mright"], [$("extras"), "mright"], [$("dcard"), "mright"], [$("fcard"), "mleft"]]
   .map(([e, to]) => { const mark = document.createComment(""); e.before(mark); return { e, mark, to }; });
@@ -1022,7 +1010,7 @@ function layout() {
 phoneMQ.addEventListener("change", layout);
 $("menuBtn").onclick = () => setMenu(!document.body.classList.contains("menu"));
 $("menu").addEventListener("click", e => {
-  if (e.target.closest("#flist li, #dlist li, #viewStage, #viewSheet, #full, #turn")) setMenu(false);
+  if (e.target.closest("#flist li, #dlist li, #viewStage, #viewSheet, #full")) setMenu(false);
 });
 $("full").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -1037,8 +1025,7 @@ let swipe = null, swiped = false;
 stage.addEventListener("pointerdown", e => { swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; swiped = false; });
 stage.addEventListener("pointerup", e => {
   if (!swipe || swipe.id !== e.pointerId) return;
-  let dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  if (document.body.classList.contains("side")) [dx, dy] = [dy, -dx];
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   swipe = null;
   if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { swiped = true; jump(dx < 0 ? 1 : -1); }
 });
