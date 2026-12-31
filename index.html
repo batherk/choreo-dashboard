@@ -11,6 +11,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="El Mulato">
+<script src="app.js" defer></script>
 <title>Choreo dashboard</title>
 <style>
 :root{color-scheme:dark}
@@ -23,6 +24,8 @@ li:last-child{border-bottom:1px solid #2a2c31}
 a{display:block;padding:14px 4px;color:#eceae6;text-decoration:none}
 a:hover,a:focus-visible{color:#ff5d73}
 #install{margin:28px 4px 0;color:#8a8d94;font-size:14px}
+#offline{margin:28px 4px 0;color:#8a8d94;font-size:14px}
+#offline:empty{display:none}
 #install button{font:inherit;padding:10px 16px;border:1px solid #2a2c31;border-radius:6px;background:#1f2125;color:#eceae6;cursor:pointer}
 @media (display-mode:standalone),(display-mode:fullscreen){#install{display:none}}
 </style>
@@ -35,6 +38,7 @@ a:hover,a:focus-visible{color:#ff5d73}
 <li><a href="el-mulato-3.html">El Mulato · Last Resort (3 couples)</a></li>
 <li><a href="el-mulato.html">El Mulato · Main Plan (5 couples)</a></li>
 </ul>
+<p id="offline" role="status"></p>
 <div id="install" hidden></div>
 </main>
 <script>
