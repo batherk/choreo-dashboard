@@ -165,16 +165,25 @@ body.beside .info{grid-area:info;height:auto;min-height:0;margin:10px 0;overflow
 body.beside #notes{display:block;height:auto;overflow:visible}
 body.beside #cue{white-space:normal;margin-top:10px}
 body.noinfo .info{display:none}
-#grip{display:none}
-/* computer: drag the line to resize the side panel; from 440px it is "wide", with bigger numbers */
+.grip{display:none}
+/* computer: drag the lines to resize the side panel and the dancers in it; from 440px it is "wide", with bigger numbers */
 @media (min-width:901px) and (min-height:501px){
   main{grid-template-columns:minmax(0,1fr) clamp(280px,var(--side,320px),calc(100vw - 500px))}
   #player{container-type:inline-size}
   aside{position:relative}
-  #grip{display:block;position:absolute;top:0;bottom:0;left:-12px;width:12px;cursor:col-resize;touch-action:none;outline:none}
-  #grip::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;border-radius:1px;background:var(--line)}
-  #grip::after{content:"";position:absolute;left:4px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--faint)}
-  #grip:hover::before,#grip:active::before,#grip:focus-visible::before,#grip:hover::after,#grip:active::after,#grip:focus-visible::after{background:var(--accent)}
+  .grip{display:block;touch-action:none;outline:none}
+  .grip::before,.grip::after{content:"";position:absolute;background:var(--line)}
+  .grip::after{border-radius:2px;background:var(--faint)}
+  .grip:hover::before,.grip:active::before,.grip:focus-visible::before,.grip:hover::after,.grip:active::after,.grip:focus-visible::after{background:var(--accent)}
+  #grip{position:absolute;top:0;bottom:0;left:-12px;width:12px;cursor:col-resize}
+  #grip::before{left:5px;top:0;bottom:0;width:2px;border-radius:1px}
+  #grip::after{left:4px;top:50%;width:4px;height:44px;margin-top:-22px}
+  #dgrip{position:relative;flex:none;height:12px;margin:-12px 0;cursor:row-resize}  /* fills the gap between the cards */
+  #dgrip::before{top:5px;left:0;right:0;height:2px;border-radius:1px}
+  #dgrip::after{top:4px;left:50%;width:44px;height:4px;margin-left:-22px}
+  /* the dancers are as high as they need until you drag */
+  body.split #fcard{min-height:150px}
+  body.split aside > #dcard{flex:0 1 var(--dancers);min-height:90px;overflow-y:auto}
   body.wide #fcard{flex:1 1 0;min-height:150px}
   body.wide #dcard{overflow-y:auto}
   body.wide #dlist li > :last-child{font-size:15px}
@@ -373,8 +382,9 @@ body.port #menu #flist{max-height:55vh;flex:none}
     </div>
   </section>
   <aside>
-    <div id="grip" role="separator" aria-orientation="vertical" aria-label="Side panel width" tabindex="0" title="Drag to resize; double-click to reset"></div>
+    <div id="grip" class="grip" role="separator" aria-orientation="vertical" aria-label="Side panel width" tabindex="0" title="Drag to resize; double-click to reset"></div>
     <div class="card" id="fcard"><h2>Formations <span id="fcount"></span></h2><ul id="flist"></ul></div>
+    <div id="dgrip" class="grip" role="separator" aria-orientation="horizontal" aria-label="Height of the dancers panel" tabindex="0" title="Drag to resize; double-click to reset"></div>
     <div class="card" id="dcard"><h2>Dancers</h2><ul id="dlist"></ul><div id="with" hidden></div><div id="light" hidden></div></div>
     <div class="keys">Space play/pause · ←/→ formation · Home start · G next spots · S sheet · R rotation · V version · F full path · D description</div>
   </aside>
@@ -1151,12 +1161,31 @@ function setDesc(on) {
 }
 $("desc").onclick = () => { const on = !descOn(); setDesc(on); remember("choreo-desc", on); };
 
-/* ---------- side panel width: drag the line beside it; remembered between visits ---------- */
+/* ---------- side panel: drag the line beside it, or the one between formations and dancers; remembered between visits ---------- */
+/* size() is what the line changes now; set(px) and reset() change it. more and less are the arrow keys */
+function divider(line, at, [more, less], size, set, reset) {
+  let grab = 0;
+  line.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    e.preventDefault();
+    line.setPointerCapture(e.pointerId);
+    grab = at(e) + size();
+  });
+  line.addEventListener("pointermove", e => { if (line.hasPointerCapture(e.pointerId)) set(grab - at(e)); });
+  line.addEventListener("dblclick", reset);
+  line.addEventListener("keydown", e => {
+    if (e.key !== more && e.key !== less) return;
+    e.preventDefault();
+    e.stopPropagation();
+    set(size() + (e.key === more ? 20 : -20));
+  });
+}
 const side = document.querySelector("aside"), grip = $("grip"), SIDE = 320;
 function sideChanged() {
   if (!grip.offsetParent) return;
   document.body.classList.toggle("wide", side.offsetWidth >= 440);
   grip.setAttribute("aria-valuenow", side.offsetWidth);
+  $("dgrip").setAttribute("aria-valuenow", $("dcard").offsetHeight);
   centerList(false);
   edgeFades();
 }
@@ -1165,20 +1194,20 @@ function setSide(px) {
   sideChanged();
   if (grip.offsetParent) try { localStorage.setItem("choreo-side", side.offsetWidth); } catch {}
 }
-let grab = 0;
-grip.addEventListener("pointerdown", e => {
-  if (e.button) return;
-  e.preventDefault();
-  grip.setPointerCapture(e.pointerId);
-  grab = e.clientX + side.offsetWidth;
-});
-grip.addEventListener("pointermove", e => { if (grip.hasPointerCapture(e.pointerId)) setSide(grab - e.clientX); });
-grip.addEventListener("dblclick", () => setSide(SIDE));
-grip.addEventListener("keydown", e => {
-  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  e.preventDefault();
-  e.stopPropagation();
-  setSide(side.offsetWidth + (e.key === "ArrowLeft" ? 20 : -20));
+divider(grip, e => e.clientX, ["ArrowLeft", "ArrowRight"], () => side.offsetWidth, setSide, () => setSide(SIDE));
+/* no height: as high as the dancers need */
+function setDancers(px) {
+  document.body.classList.toggle("split", px > 0);
+  document.body.style.setProperty("--dancers", `${Math.round(px)}px`);
+  sideChanged();
+}
+function dragDancers(px) {
+  setDancers(Math.max(1, px));
+  try { localStorage.setItem("choreo-dancers", $("dcard").offsetHeight); } catch {}
+}
+divider($("dgrip"), e => e.clientY, ["ArrowUp", "ArrowDown"], () => $("dcard").offsetHeight, dragDancers, () => {
+  setDancers(0);
+  try { localStorage.removeItem("choreo-dancers"); } catch {}
 });
 addEventListener("resize", sideChanged);
 
@@ -1308,6 +1337,7 @@ setDesc(setting("desc", remembered("choreo-desc")));
 let sideWidth = opts.get("side");
 try { sideWidth = sideWidth || localStorage.getItem("choreo-side"); } catch {}
 if (parseFloat(sideWidth) > 0) setSide(parseFloat(sideWidth));
+try { setDancers(parseFloat(localStorage.getItem("choreo-dancers")) || 0); } catch {}
 setView(setting("sheet", false));
 if (opts.has("focus") && byId[opts.get("focus")]) setFocus(opts.get("focus"));
 if (opts.has("c") && isFinite(parseFloat(opts.get("c")))) seek(parseFloat(opts.get("c")));
