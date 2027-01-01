@@ -1,13 +1,13 @@
 /* Serves the app from the phone. `publish` fills in FILES, so every change to the site is a new worker with its own set of files. */
 const FILES = {
   "app.js": "f8044c299bfc4fe0",
-  "el-mulato-3.html": "a2ad17b6f42f7a3a",
-  "el-mulato-4.html": "c6bd9ccd6359f31e",
-  "el-mulato.html": "424c32cd3b69e95f",
+  "el-mulato-3.html": "13d06eb3a3a6bb35",
+  "el-mulato-4.html": "73953d7755685d32",
+  "el-mulato.html": "5b6ab66acf2176d5",
   "icon-180.png": "bbc30979511feff7",
   "icon-192.png": "bf8031d0c9a35914",
   "icon-512.png": "47c0a8f97aa2db4a",
-  "index.html": "f018779f8850c6e8",
+  "index.html": "732d929c1b1e6314",
   "manifest.webmanifest": "11cdd3b6dc7acc16",
   "music/el-mulato.m4a": "dabb676b90b000a7"
 };  // path: hash of its content
