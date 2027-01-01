@@ -464,7 +464,7 @@ function relLabel(c) {
 function fmtTime(t) { return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`; }
 
 let clock = countToTime(0), count = 0, playing = false, rate = 1, last = 0;
-let rotation = true, focus = null, ghost = true, musicOn = false, audio = null;
+let rotation = true, focus = null, ghost = false, musicOn = false, audio = null;
 let started = false, saving = 0;  // the address follows the settings once the page has started
 
 function el(tag, attrs, parent) {
@@ -1234,7 +1234,7 @@ function settings() {
   if (rate !== 1) o.set("speed", Math.round(100 * rate));
   if (audio && !musicOn) o.set("music", 0);
   if (!rotation) o.set("rotation", 0);
-  if (!ghost) o.set("next", 0);
+  if (ghost) o.set("next", 1);
   o.set("path", +pathOn());  // these two are remembered between visits, so a link must also say when they are off
   o.set("desc", +descOn());
   if (document.body.classList.contains("sheet")) o.set("sheet", 1);
@@ -1342,7 +1342,7 @@ const opts = new URLSearchParams(location.hash.slice(1));
 const setting = (name, otherwise) => opts.has(name) ? opts.get(name) !== "0" : otherwise;
 const remembered = key => { try { return !!localStorage.getItem(key); } catch { return false; } };
 rotation = toggle("rot", setting("rotation", !opts.has("norotation")));
-ghost = toggle("ghost", setting("next", true));
+ghost = toggle("ghost", setting("next", false));
 if (audio) musicOn = toggle("music", setting("music", true));
 if (parseFloat(opts.get("speed")) > 0) setRate(parseFloat(opts.get("speed")));
 build();

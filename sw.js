@@ -1,9 +1,9 @@
 /* Serves the app from the phone. `publish` fills in FILES, so every change to the site is a new worker with its own set of files. */
 const FILES = {
   "app.js": "f8044c299bfc4fe0",
-  "el-mulato-3.html": "13d06eb3a3a6bb35",
-  "el-mulato-4.html": "73953d7755685d32",
-  "el-mulato.html": "5b6ab66acf2176d5",
+  "el-mulato-3.html": "a2f6af3df731630e",
+  "el-mulato-4.html": "2a24760aa91dd99d",
+  "el-mulato.html": "451cbef0769394b1",
   "icon-180.png": "bbc30979511feff7",
   "icon-192.png": "bf8031d0c9a35914",
   "icon-512.png": "47c0a8f97aa2db4a",
